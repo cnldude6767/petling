@@ -1,0 +1,2872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petling — Virtual Dog Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'VT323', monospace;
+    background:
+      radial-gradient(circle at 15% 20%, #ffc8d9 0%, transparent 45%),
+      radial-gradient(circle at 85% 80%, #b8e5ff 0%, transparent 45%),
+      radial-gradient(circle at 50% 50%, #fff8d6 0%, #ffe8b8 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #2d4a2b;
+    overflow-x: hidden;
+  }
+
+  body::before, body::after {
+    content: "🐾";
+    position: fixed;
+    font-size: 80px;
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before { top: 8%; left: 8%; transform: rotate(-20deg); }
+  body::after { bottom: 8%; right: 8%; transform: rotate(30deg); }
+
+  .device {
+    background: linear-gradient(155deg, #ff8fa8 0%, #ff5e7e 45%, #e04863 100%);
+    border-radius: 50% 50% 45% 45% / 18% 18% 32% 32%;
+    padding: 44px 38px 70px;
+    box-shadow:
+      inset 0 -10px 18px rgba(0,0,0,0.22),
+      inset 0 8px 18px rgba(255,255,255,0.35),
+      inset -6px 0 12px rgba(0,0,0,0.1),
+      0 25px 50px rgba(0,0,0,0.35),
+      0 0 0 3px #c13a56;
+    width: 460px;
+    max-width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  .brand {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: #fff;
+    letter-spacing: 3px;
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.3);
+  }
+
+  .brand-sub {
+    position: absolute;
+    bottom: 6px;
+    right: 20px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 6px;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 1px;
+  }
+
+  .speaker {
+    position: absolute;
+    top: 38px;
+    right: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+  .speaker span {
+    width: 4px;
+    height: 4px;
+    background: #8a2337;
+    border-radius: 50%;
+  }
+
+  .audio-toggle {
+    position: absolute;
+    top: 34px;
+    left: 28px;
+    width: 26px;
+    height: 26px;
+    background: #8a2337;
+    border: 2px solid #c13a56;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #fff;
+    box-shadow: inset 0 -2px 4px rgba(0,0,0,0.3), inset 0 1px 2px rgba(255,255,255,0.2);
+    transition: transform 0.1s;
+    padding: 0;
+    z-index: 2;
+  }
+  .audio-toggle:active { transform: scale(0.9); }
+  .audio-toggle.muted { background: #5a1525; opacity: 0.7; }
+
+  .screen {
+    background: #9ab776;
+    border: 7px solid #1a1a1a;
+    border-radius: 12px;
+    padding: 14px;
+    height: 420px;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 0 0 35px rgba(0,0,0,0.25),
+      inset 0 0 8px rgba(0,0,0,0.3);
+    background-image:
+      repeating-linear-gradient(0deg, transparent 0 2px, rgba(45,74,43,0.06) 2px 3px),
+      repeating-linear-gradient(90deg, transparent 0 40px, rgba(0,0,0,0.02) 40px 41px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- SCREENS ---------- */
+  .view {
+    position: absolute;
+    inset: 0;
+    padding: 14px;
+    display: none;
+    flex-direction: column;
+    background: #9ab776;
+    background-image:
+      repeating-linear-gradient(0deg, transparent 0 2px, rgba(45,74,43,0.06) 2px 3px);
+  }
+  .view.active { display: flex; }
+
+  .view-header {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: #2d4a2b;
+    text-align: center;
+    padding-bottom: 8px;
+    border-bottom: 2px dashed #2d4a2b;
+    margin-bottom: 10px;
+    letter-spacing: 2px;
+  }
+
+  /* ---------- TITLE ---------- */
+  #titleView {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  #titleView h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 26px;
+    color: #2d4a2b;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+
+  #titleView .tagline {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: #3d5a3b;
+    margin-bottom: 20px;
+    letter-spacing: 2px;
+  }
+
+  .title-dog {
+    font-size: 90px;
+    margin-bottom: 14px;
+    animation: wiggle 0.8s ease-in-out infinite;
+  }
+
+  .menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 80%;
+  }
+
+  .menu-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    background: #2d4a2b;
+    color: #9ab776;
+    border: 3px solid #2d4a2b;
+    padding: 11px 16px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.1s;
+  }
+  .menu-btn:hover { background: #1a3018; }
+  .menu-btn:active { transform: translateY(2px); }
+  .menu-btn.ghost {
+    background: transparent;
+    color: #2d4a2b;
+    border-color: #2d4a2b;
+    font-size: 8px;
+  }
+  .menu-btn.ghost:hover { background: #7a9458; }
+
+  #titleView .credit {
+    position: absolute;
+    bottom: 10px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 6px;
+    color: #3d5a3b;
+    letter-spacing: 2px;
+  }
+
+  /* ---------- MODE SELECT ---------- */
+  .mode-card {
+    background: rgba(45, 74, 43, 0.08);
+    border: 2px solid #2d4a2b;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-card:hover { background: #2d4a2b; color: #9ab776; }
+  .mode-card:hover .mode-desc { color: #9ab776; }
+  .mode-card:active { transform: translateY(2px); }
+  .mode-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .mode-desc {
+    font-size: 17px;
+    line-height: 1.25;
+    color: #3d5a3b;
+  }
+
+  /* ---------- BREED SELECT ---------- */
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #7a9458;
+    border: 2px solid #2d4a2b;
+    padding: 4px 8px;
+    margin-bottom: 8px;
+  }
+  .search-bar-icon {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: #2d4a2b;
+  }
+  .search-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    color: #2d4a2b;
+    padding: 2px;
+  }
+  .search-input::placeholder { color: #4d6a4b; }
+
+  .breed-list {
+    flex: 1;
+    overflow-y: auto;
+    background: rgba(122, 148, 88, 0.3);
+    border: 2px solid #2d4a2b;
+    padding: 4px;
+  }
+
+  .breed-list::-webkit-scrollbar { width: 10px; }
+  .breed-list::-webkit-scrollbar-track { background: #7a9458; }
+  .breed-list::-webkit-scrollbar-thumb { background: #2d4a2b; border: 2px solid #7a9458; }
+
+  .breed-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    cursor: pointer;
+    border-bottom: 1px dashed rgba(45, 74, 43, 0.3);
+    transition: background 0.1s;
+  }
+  .breed-item:hover { background: rgba(45, 74, 43, 0.15); }
+  .breed-item.selected { background: #2d4a2b; color: #9ab776; }
+  .breed-item.selected .breed-trait { color: #9ab776; }
+
+  .breed-emoji { font-size: 24px; width: 28px; text-align: center; }
+  .breed-info { flex: 1; min-width: 0; }
+  .breed-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+  .breed-trait {
+    font-size: 15px;
+    color: #3d5a3b;
+    line-height: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .breed-chevron {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+  }
+
+  .breed-empty {
+    text-align: center;
+    padding: 20px;
+    font-size: 18px;
+    color: #3d5a3b;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .action-row button { flex: 1; }
+
+  /* ---------- NAMING ---------- */
+  #nameView {
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .chosen-breed {
+    text-align: center;
+    margin: 8px 0;
+  }
+  .chosen-breed .chosen-emoji {
+    font-size: 70px;
+    margin-bottom: 4px;
+    animation: bounce 1s ease-in-out infinite;
+  }
+  .chosen-breed .chosen-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: #2d4a2b;
+    letter-spacing: 1px;
+  }
+
+  .stat-preview {
+    width: 100%;
+    padding: 6px 10px;
+    background: rgba(45, 74, 43, 0.1);
+    border: 2px solid #2d4a2b;
+    margin: 6px 0;
+  }
+  .stat-preview-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+    margin-bottom: 2px;
+  }
+  .stat-preview-row:last-child { margin-bottom: 0; }
+  .stat-preview-row .stat-dots {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    letter-spacing: 2px;
+  }
+
+  .name-section {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .name-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: #2d4a2b;
+    text-align: center;
+    letter-spacing: 2px;
+  }
+
+  .name-input-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .name-input {
+    flex: 1;
+    background: #7a9458;
+    border: 2px solid #2d4a2b;
+    outline: none;
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    color: #2d4a2b;
+    padding: 6px 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .dice-btn {
+    background: #2d4a2b;
+    color: #9ab776;
+    border: 2px solid #2d4a2b;
+    font-size: 20px;
+    width: 44px;
+    cursor: pointer;
+  }
+  .dice-btn:active { transform: scale(0.9); }
+
+  /* ---------- GAME ---------- */
+  .status-bar {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    display: flex;
+    justify-content: space-between;
+    color: #2d4a2b;
+    padding-bottom: 6px;
+    border-bottom: 2px dashed #2d4a2b;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+
+  .meters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+    margin-bottom: 8px;
+  }
+
+  .meter {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .meter-label { width: 18px; font-size: 14px; text-align: center; }
+
+  .meter-bar {
+    flex: 1;
+    height: 10px;
+    background: #7a9458;
+    border: 1.5px solid #2d4a2b;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    background: #2d4a2b;
+    transition: width 0.4s ease-out, background 0.3s;
+    background-image: repeating-linear-gradient(90deg, transparent 0 3px, rgba(255,255,255,0.15) 3px 4px);
+  }
+
+  .meter-fill.low { background: #8b4a3a; animation: blink 0.6s infinite; }
+  .meter-fill.angel.high { background: #1a5f1a; }
+
+  .angel-meter {
+    grid-column: 1 / -1;
+    margin-top: 2px;
+  }
+  .angel-meter .meter-bar { height: 14px; border-width: 2px; }
+
+  .dog-stage {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0;
+    overflow: hidden;
+  }
+
+  .ground {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: #2d4a2b;
+    background-image: repeating-linear-gradient(90deg, #2d4a2b 0 6px, transparent 6px 10px);
+  }
+
+  .dog {
+    font-size: 72px;
+    position: relative;
+    z-index: 2;
+    transition: transform 0.2s;
+    filter: contrast(1.1);
+  }
+
+  .dog.walking { animation: walk 0.4s ease-in-out infinite; }
+  .dog.excited { animation: wiggle 0.3s ease-in-out infinite; }
+  .dog.happy { animation: bounce 0.7s ease-in-out infinite; }
+  .dog.sleeping { animation: sleep 2s ease-in-out infinite; }
+  .dog.zoomies { animation: zoomies 0.5s linear infinite; }
+  .dog.hatching-wiggle { animation: hatchWiggle 0.22s ease-in-out infinite; }
+  .dog.hatching-pop { animation: hatchPop 0.5s ease-out; }
+
+  @keyframes hatchWiggle {
+    0%, 100% { transform: rotate(-10deg) translateY(0); }
+    25% { transform: rotate(0) translateY(-3px); }
+    50% { transform: rotate(10deg) translateY(0); }
+    75% { transform: rotate(0) translateY(-2px); }
+  }
+  @keyframes hatchPop {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.4); }
+    60% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+
+  .thought-bubble {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    background: #9ab776;
+    border: 2px solid #2d4a2b;
+    padding: 5px 9px;
+    color: #2d4a2b;
+    white-space: nowrap;
+    animation: pop 0.3s ease-out;
+    max-width: 95%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .thought-bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #2d4a2b;
+  }
+
+  .event {
+    position: absolute;
+    font-size: 48px;
+    cursor: pointer;
+    animation: eventAppear 0.4s ease-out, eventWobble 0.6s ease-in-out infinite 0.4s;
+    z-index: 3;
+    filter: drop-shadow(2px 2px 0 #2d4a2b);
+  }
+
+  .event:active { transform: scale(0.85); }
+
+  .event-label {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    background: #2d4a2b;
+    color: #9ab776;
+    padding: 3px 6px;
+    white-space: nowrap;
+    letter-spacing: 1px;
+  }
+
+  .log {
+    height: 38px;
+    overflow: hidden;
+    font-size: 18px;
+    color: #2d4a2b;
+    text-align: center;
+    padding: 4px;
+    border-top: 2px dashed #2d4a2b;
+    margin-top: 4px;
+    line-height: 1.1;
+  }
+
+  .log-line { animation: scrollIn 0.4s ease-out; }
+
+  /* ---------- BUTTONS ---------- */
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  .btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    background: linear-gradient(180deg, #fff 0%, #e8e8e8 50%, #c8c8c8 100%);
+    color: #2d2d2d;
+    border: none;
+    border-radius: 50%;
+    width: 100%;
+    aspect-ratio: 1;
+    cursor: pointer;
+    box-shadow:
+      inset 0 -4px 0 rgba(0,0,0,0.2),
+      inset 0 3px 0 rgba(255,255,255,0.6),
+      0 3px 0 #8a2337,
+      0 6px 10px rgba(0,0,0,0.3);
+    transition: transform 0.08s, box-shadow 0.08s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 4px;
+    line-height: 1.2;
+  }
+
+  .btn-icon { font-size: 22px; line-height: 1; }
+
+  .btn:active {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 -2px 0 rgba(0,0,0,0.2),
+      inset 0 2px 0 rgba(255,255,255,0.6),
+      0 0 0 #8a2337,
+      0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .cooldown-timer {
+    display: none;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    color: #8a2337;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+  .btn.cooldown {
+    opacity: 0.55;
+    cursor: not-allowed;
+    pointer-events: none;
+    background: linear-gradient(180deg, #ddd 0%, #bbb 50%, #999 100%);
+  }
+  .btn.cooldown .btn-icon,
+  .btn.cooldown .btn-label {
+    display: none;
+  }
+  .btn.cooldown .cooldown-timer {
+    display: inline-block;
+    animation: cooldownPulse 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes cooldownPulse {
+    from { opacity: 0.7; }
+    to { opacity: 1; }
+  }
+
+  /* ---------- END SCREEN ---------- */
+  #endView { align-items: center; justify-content: center; text-align: center; }
+  #endView h2 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px;
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  #endView.win h2 { color: #1a5f1a; }
+  #endView.lose h2 { color: #8b2a1a; }
+  .end-dog { font-size: 80px; margin-bottom: 10px; }
+  .end-stats { font-size: 18px; margin-bottom: 6px; line-height: 1.3; }
+  .final-msg {
+    font-size: 18px;
+    margin: 8px 20px 16px;
+    line-height: 1.3;
+    font-style: italic;
+  }
+
+  /* ---------- ACHIEVEMENTS ---------- */
+  .achievements-categories {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .achievements-categories::-webkit-scrollbar { width: 10px; }
+  .achievements-categories::-webkit-scrollbar-track { background: #7a9458; }
+  .achievements-categories::-webkit-scrollbar-thumb { background: #2d4a2b; border: 2px solid #7a9458; }
+
+  .ach-category {
+    margin-bottom: 10px;
+  }
+  .ach-category-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: #2d4a2b;
+    letter-spacing: 2px;
+    padding: 4px 6px;
+    background: rgba(45, 74, 43, 0.2);
+    border-left: 3px solid #2d4a2b;
+    margin-bottom: 4px;
+  }
+  .ach-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .ach-card {
+    background: rgba(45, 74, 43, 0.08);
+    border: 1.5px solid #2d4a2b;
+    padding: 5px 4px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 54px;
+    justify-content: center;
+  }
+  .ach-card.locked {
+    background: rgba(45, 74, 43, 0.22);
+    opacity: 0.7;
+  }
+  .ach-card.locked .ach-emoji { filter: grayscale(1); opacity: 0.5; }
+  .ach-card.locked .ach-name { color: #5d7a5b; }
+  .ach-card.unlocked {
+    background: rgba(26, 95, 26, 0.18);
+    border-color: #1a5f1a;
+  }
+  .ach-emoji { font-size: 22px; line-height: 1; }
+  .ach-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 6px;
+    letter-spacing: 1px;
+    color: #2d4a2b;
+  }
+  .ach-card.unlocked .ach-name { color: #1a5f1a; }
+
+  /* ---------- ACHIEVEMENT TOAST ---------- */
+  .achievement-toast {
+    position: absolute;
+    top: 8px;
+    right: -260px;
+    background: #2d4a2b;
+    color: #9ab776;
+    border: 2px solid #1a3018;
+    padding: 6px 10px 6px 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: -3px 3px 0 rgba(0,0,0,0.35);
+    pointer-events: none;
+    z-index: 200;
+    transition: right 0.4s cubic-bezier(0.25, 0.8, 0.5, 1), opacity 0.3s;
+    white-space: nowrap;
+    max-width: 240px;
+    opacity: 0;
+  }
+  .achievement-toast.show {
+    right: 8px;
+    opacity: 1;
+  }
+  .toast-emoji {
+    font-size: 24px;
+    line-height: 1;
+    filter: drop-shadow(0 0 3px rgba(255, 220, 100, 0.7));
+    flex-shrink: 0;
+  }
+  .toast-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .toast-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 5px;
+    letter-spacing: 2px;
+    color: #c8e0a0;
+  }
+  .toast-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: #fff;
+  }
+
+  /* ---------- SAVES ---------- */
+  .saves-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .saves-list::-webkit-scrollbar { width: 10px; }
+  .saves-list::-webkit-scrollbar-track { background: #7a9458; }
+  .saves-list::-webkit-scrollbar-thumb { background: #2d4a2b; border: 2px solid #7a9458; }
+
+  .save-slot {
+    background: rgba(45, 74, 43, 0.08);
+    border: 2px solid #2d4a2b;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.15s;
+  }
+  .save-slot:hover { background: #2d4a2b; color: #9ab776; }
+  .save-slot:hover .save-slot-info,
+  .save-slot:hover .save-slot-meta { color: #9ab776; }
+  .save-slot:active { transform: translateY(2px); }
+
+  .save-slot.empty {
+    border-style: dashed;
+    background: rgba(45, 74, 43, 0.04);
+    opacity: 0.8;
+    justify-content: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: #2d4a2b;
+    letter-spacing: 2px;
+    padding: 14px;
+  }
+  .save-slot.empty:hover {
+    background: #2d4a2b;
+    color: #9ab776;
+    opacity: 1;
+  }
+
+  .save-slot-emoji {
+    font-size: 34px;
+    width: 42px;
+    text-align: center;
+    line-height: 1;
+  }
+  .save-slot-info {
+    flex: 1;
+    min-width: 0;
+    color: #2d4a2b;
+  }
+  .save-slot-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+  }
+  .save-slot-meta {
+    font-size: 15px;
+    line-height: 1.1;
+    color: #3d5a3b;
+  }
+  .save-slot-delete {
+    background: transparent;
+    border: 2px solid #8a2337;
+    color: #8a2337;
+    width: 30px;
+    height: 30px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .save-slot-delete.confirm {
+    background: #8a2337;
+    color: #fff;
+    width: auto;
+    padding: 0 8px;
+    font-size: 7px;
+  }
+  .save-slot-delete:active { transform: scale(0.9); }
+  .save-slot:hover .save-slot-delete { border-color: #9ab776; color: #9ab776; }
+  .save-slot:hover .save-slot-delete.confirm { background: #fff; color: #8a2337; }
+
+  /* ---------- ENDINGS GALLERY ---------- */
+  .endings-progress {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: #2d4a2b;
+    text-align: center;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    padding: 6px;
+    background: rgba(45, 74, 43, 0.1);
+    border: 2px solid #2d4a2b;
+  }
+
+  .endings-grid {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding-right: 4px;
+  }
+  .endings-grid::-webkit-scrollbar { width: 10px; }
+  .endings-grid::-webkit-scrollbar-track { background: #7a9458; }
+  .endings-grid::-webkit-scrollbar-thumb { background: #2d4a2b; border: 2px solid #7a9458; }
+
+  .ending-card {
+    background: rgba(45, 74, 43, 0.08);
+    border: 2px solid #2d4a2b;
+    padding: 8px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 70px;
+  }
+  .ending-card.locked {
+    background: rgba(45, 74, 43, 0.25);
+    opacity: 0.75;
+  }
+  .ending-card.good {
+    background: rgba(26, 95, 26, 0.15);
+    border-color: #1a5f1a;
+  }
+  .ending-card.bad.unlocked {
+    background: rgba(139, 42, 26, 0.1);
+  }
+  .ending-emoji {
+    font-size: 28px;
+    line-height: 1;
+  }
+  .ending-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 6px;
+    letter-spacing: 1px;
+    line-height: 1.3;
+    color: #2d4a2b;
+  }
+  .ending-card.good .ending-name { color: #1a5f1a; }
+  .ending-card.locked .ending-emoji { filter: grayscale(1); opacity: 0.5; }
+  .ending-card.locked .ending-name { color: #5d7a5b; }
+  #aboutView { justify-content: flex-start; }
+  .about-body {
+    flex: 1;
+    overflow-y: auto;
+    font-size: 17px;
+    line-height: 1.3;
+    padding: 4px 2px;
+    color: #2d4a2b;
+  }
+  .about-body h3 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    margin: 10px 0 4px;
+    letter-spacing: 1px;
+  }
+  .about-body h3:first-child { margin-top: 0; }
+  .about-body p { margin-bottom: 4px; }
+  .about-body ul { padding-left: 20px; }
+  .about-body li { margin-bottom: 2px; }
+
+  /* ---------- ANIMATIONS ---------- */
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes wiggle { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  @keyframes walk {
+    0%, 100% { transform: translateX(-4px) rotate(-2deg); }
+    50% { transform: translateX(4px) rotate(2deg); }
+  }
+  @keyframes sleep {
+    0%, 100% { transform: rotate(-3deg) scale(1); opacity: 0.9; }
+    50% { transform: rotate(3deg) scale(0.98); opacity: 1; }
+  }
+  @keyframes zoomies {
+    0% { transform: translateX(-80px) scaleX(1); }
+    49% { transform: translateX(80px) scaleX(1); }
+    50% { transform: translateX(80px) scaleX(-1); }
+    99% { transform: translateX(-80px) scaleX(-1); }
+    100% { transform: translateX(-80px) scaleX(1); }
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  @keyframes pop {
+    0% { transform: translateX(-50%) scale(0); }
+    60% { transform: translateX(-50%) scale(1.15); }
+    100% { transform: translateX(-50%) scale(1); }
+  }
+  @keyframes eventAppear {
+    0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  @keyframes eventWobble {
+    0%, 100% { transform: rotate(-8deg); }
+    50% { transform: rotate(8deg); }
+  }
+  @keyframes scrollIn {
+    0% { transform: translateY(20px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes flash {
+    0%, 100% { background: #9ab776; }
+    50% { background: #c8453a; }
+  }
+  .screen.flash { animation: flash 0.3s ease-out; }
+
+  @media (max-width: 500px) {
+    .device { padding: 40px 22px 55px; border-radius: 40px; }
+    .screen { height: 380px; }
+    .btn-icon { font-size: 18px; }
+    .btn { font-size: 6px; }
+    .title-dog { font-size: 70px; }
+    #titleView h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="brand">PETLING™</div>
+  <button class="audio-toggle" id="audioToggle" onclick="toggleAudio()" title="Mute / Unmute">🔊</button>
+  <div class="speaker"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+  <div class="screen" id="screen">
+
+    <!-- ACHIEVEMENT TOAST (overlays all views) -->
+    <div class="achievement-toast" id="achievementToast">
+      <div class="toast-emoji" id="toastEmoji">🏆</div>
+      <div class="toast-info">
+        <div class="toast-label">ACHIEVEMENT</div>
+        <div class="toast-name" id="toastName">NAME</div>
+      </div>
+    </div>
+
+    <!-- TITLE VIEW -->
+    <div class="view active" id="titleView">
+      <div class="title-dog">🐕</div>
+      <h1>PETLING</h1>
+      <div class="tagline">RAISE A VIRTUAL DOG</div>
+      <div class="menu-buttons">
+        <button class="menu-btn" onclick="goTo('mode')">NEW GAME</button>
+        <button class="menu-btn ghost" onclick="goTo('achievements')">ACHIEVEMENTS</button>
+        <button class="menu-btn ghost" onclick="goTo('endings')">ENDINGS</button>
+        <button class="menu-btn ghost" onclick="goTo('about')">HOW TO PLAY</button>
+      </div>
+      <div class="credit">© 2026 ANTHROPIC FANWARE</div>
+    </div>
+
+    <!-- MODE SELECT VIEW -->
+    <div class="view" id="modeView">
+      <div class="view-header">CHOOSE MODE</div>
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:12px; padding:0 4px;">
+        <div class="mode-card" onclick="selectMode('classic')">
+          <div class="mode-title">🏆 CLASSIC</div>
+          <div class="mode-desc">
+            Fill the 😇 angel bar to 100 and you win.<br>
+            Drop it to 0 and you lose.<br>
+            Dog lives up to 19 years.
+          </div>
+        </div>
+        <div class="mode-card" onclick="selectMode('infinite')">
+          <div class="mode-title">♾️ INFINITE</div>
+          <div class="mode-desc">
+            No win. No losing from the angel bar.<br>
+            Just survival. Save slots supported.<br>
+            Keep them alive as long as you can.
+          </div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="menu-btn ghost" onclick="goTo('title')">BACK</button>
+      </div>
+    </div>
+
+    <!-- SAVES VIEW (infinite mode only) -->
+    <div class="view" id="savesView">
+      <div class="view-header">INFINITE SAVES</div>
+      <div class="saves-list" id="savesList"></div>
+      <div class="action-row">
+        <button class="menu-btn ghost" onclick="goTo('mode')">BACK</button>
+      </div>
+    </div>
+
+    <!-- BREED SELECT VIEW -->
+    <div class="view" id="breedView">
+      <div class="view-header">CHOOSE A BREED</div>
+      <div class="search-bar">
+        <span class="search-bar-icon">🔍</span>
+        <input type="text" class="search-input" id="searchInput" placeholder="search 60+ breeds..." autocomplete="off">
+      </div>
+      <div class="breed-list" id="breedList"></div>
+      <div class="action-row">
+        <button class="menu-btn ghost" onclick="goTo('title')">BACK</button>
+        <button class="menu-btn" id="continueBreedBtn" onclick="goTo('name')" disabled>NEXT →</button>
+      </div>
+    </div>
+
+    <!-- NAMING VIEW -->
+    <div class="view" id="nameView">
+      <div class="view-header">NAME YOUR DOG</div>
+      <div class="chosen-breed">
+        <div class="chosen-emoji" id="chosenEmoji">🐕</div>
+        <div class="chosen-name" id="chosenBreedName">BREED</div>
+      </div>
+
+      <div class="stat-preview" id="statPreview"></div>
+
+      <div class="name-section">
+        <div class="name-label">ENTER NAME</div>
+        <div class="name-input-row">
+          <input type="text" class="name-input" id="nameInput" maxlength="12" placeholder="e.g. Kevin">
+          <button class="dice-btn" onclick="randomName()" title="Random name">🎲</button>
+        </div>
+      </div>
+
+      <div class="action-row" style="margin-top: 12px;">
+        <button class="menu-btn ghost" onclick="goTo('breed')">BACK</button>
+        <button class="menu-btn" onclick="adoptDog()">ADOPT 🐾</button>
+      </div>
+    </div>
+
+    <!-- GAME VIEW -->
+    <div class="view" id="gameView">
+      <div class="status-bar">
+        <span id="dogName">DOG</span>
+        <span id="breedLabel">BREED</span>
+        <span id="ageDisplay">0YRS</span>
+      </div>
+      <div style="font-family:'Press Start 2P',monospace;font-size:6px;text-align:center;color:#3d5a3b;letter-spacing:2px;margin-bottom:6px;" id="modeLabel">CLASSIC MODE</div>
+
+      <div class="meters">
+        <div class="meter" title="Hunger">
+          <span class="meter-label">🍖</span>
+          <div class="meter-bar"><div class="meter-fill" id="hungerBar" style="width:80%"></div></div>
+        </div>
+        <div class="meter" title="Walk">
+          <span class="meter-label">🚶</span>
+          <div class="meter-bar"><div class="meter-fill" id="walkBar" style="width:80%"></div></div>
+        </div>
+        <div class="meter" title="Fun">
+          <span class="meter-label">🎾</span>
+          <div class="meter-bar"><div class="meter-fill" id="funBar" style="width:80%"></div></div>
+        </div>
+        <div class="meter" title="Energy">
+          <span class="meter-label">⚡</span>
+          <div class="meter-bar"><div class="meter-fill" id="energyBar" style="width:80%"></div></div>
+        </div>
+        <div class="meter angel-meter" title="Angel Bar">
+          <span class="meter-label">😇</span>
+          <div class="meter-bar"><div class="meter-fill angel" id="angelBar" style="width:50%"></div></div>
+        </div>
+      </div>
+
+      <div class="dog-stage" id="stage">
+        <div class="ground"></div>
+        <div class="dog" id="dog">🐕</div>
+      </div>
+
+      <div class="log" id="log">
+        <div class="log-line">A fresh dog. A fresh chance.</div>
+      </div>
+    </div>
+
+    <!-- END VIEW -->
+    <div class="view" id="endView">
+      <div class="end-dog" id="endDog">😇</div>
+      <h2 id="endTitle">YOU DID IT</h2>
+      <div class="end-stats" id="endStats"></div>
+      <div class="final-msg" id="endMsg"></div>
+      <div class="menu-buttons">
+        <button class="menu-btn" onclick="goTo('mode')">ADOPT ANOTHER</button>
+        <button class="menu-btn ghost" onclick="goTo('title')">MAIN MENU</button>
+      </div>
+    </div>
+
+    <!-- ACHIEVEMENTS VIEW -->
+    <div class="view" id="achievementsView">
+      <div class="view-header">ACHIEVEMENTS</div>
+      <div class="endings-progress" id="achievementsProgress">0 / 20 EARNED</div>
+      <div class="achievements-categories" id="achievementsGrid"></div>
+      <div class="action-row">
+        <button class="menu-btn ghost" onclick="goTo('title')">BACK</button>
+        <button class="menu-btn ghost" id="resetAchievementsBtn" onclick="resetAchievements()" style="color:#8a2337;border-color:#8a2337;">RESET</button>
+      </div>
+    </div>
+
+    <!-- ENDINGS VIEW -->
+    <div class="view" id="endingsView">
+      <div class="view-header">ENDINGS</div>
+      <div class="endings-progress" id="endingsProgress">0 / 11 DISCOVERED</div>
+      <div class="endings-grid" id="endingsGrid"></div>
+      <div class="action-row">
+        <button class="menu-btn ghost" onclick="goTo('title')">BACK</button>
+        <button class="menu-btn ghost" id="resetEndingsBtn" onclick="resetEndings()" style="color:#8a2337;border-color:#8a2337;">RESET</button>
+      </div>
+    </div>
+
+    <!-- ABOUT VIEW -->
+    <div class="view" id="aboutView">
+      <div class="view-header">HOW TO PLAY</div>
+      <div class="about-body">
+        <h3>TWO MODES</h3>
+        <p>🏆 CLASSIC — fill the angel bar to win. Empty it, you lose. Dog lives up to 19 years.</p>
+        <p>♾️ INFINITE — no angel win. Keep them alive as long as you can.</p>
+
+        <h3>THE METERS</h3>
+        <ul>
+          <li>🍖 hunger — feed to refill</li>
+          <li>🚶 walk — take walks</li>
+          <li>🎾 fun — play ball</li>
+          <li>⚡ energy — sleeping restores it</li>
+        </ul>
+
+        <h3>CHAOS EVENTS</h3>
+        <p>Stuff pops up on screen — squirrels, bones, chocolate. TAP fast to save them. Some misses are just embarrassing. Some are fatal.</p>
+
+        <h3>WAYS TO DIE</h3>
+        <ul>
+          <li>old age (19 yrs)</li>
+          <li>chocolate poisoning</li>
+          <li>choking on a bone</li>
+          <li>running into traffic</li>
+          <li>trash food poisoning</li>
+          <li>poisonous plant</li>
+          <li>severe neglect</li>
+          <li>mystery accident</li>
+          <li>BEING EATEN (waking them up)</li>
+        </ul>
+
+        <h3>⚠️ NEVER WAKE THEM</h3>
+        <p>When 💤 appears, DO NOT press anything. First press: warning. Second press: LAST warning. Third press: they eat you. You have been told.</p>
+
+        <h3>BREED MATTERS</h3>
+        <p>Huskies escape more. Bulldogs nap. Border Collies are smart — they give you more reaction time. Choose wisely.</p>
+      </div>
+      <div class="action-row">
+        <button class="menu-btn" onclick="goTo('title')">GOT IT</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="buttons">
+    <button class="btn" id="feedBtn" onclick="action('feed')">
+      <span class="btn-icon">🍽️</span>
+      <span class="btn-label">FEED</span>
+      <span class="cooldown-timer"></span>
+    </button>
+    <button class="btn" id="walkBtn" onclick="action('walk')">
+      <span class="btn-icon">🦮</span>
+      <span class="btn-label">WALK</span>
+      <span class="cooldown-timer"></span>
+    </button>
+    <button class="btn" id="playBtn" onclick="action('play')">
+      <span class="btn-icon">🏈</span>
+      <span class="btn-label">PLAY</span>
+      <span class="cooldown-timer"></span>
+    </button>
+    <button class="btn" id="petBtn" onclick="action('pet')">
+      <span class="btn-icon">❤️</span>
+      <span class="btn-label">PET</span>
+      <span class="cooldown-timer"></span>
+    </button>
+  </div>
+
+  <div class="brand-sub">V2.0 — SCIENCE EDITION</div>
+</div>
+
+<script>
+// ============================================
+// BREED DATABASE — 60+ real breeds with stats
+// Rates: 1.0 = baseline. Higher hunger/walk/fun/energy = depletes faster.
+// chaos = how often events spawn. reaction = how many ms you get per event.
+// ============================================
+const BREEDS = [
+  { n: "Affenpinscher", e: "🐶", hunger: 0.9, walk: 1.0, fun: 1.2, energy: 1.1, chaos: 1.3, reaction: 5000, trait: "Small, mustachioed, full of attitude." },
+  { n: "Afghan Hound", e: "🐕", hunger: 1.0, walk: 1.2, fun: 0.9, energy: 1.0, chaos: 0.8, reaction: 5200, trait: "Aloof supermodel of the dog world." },
+  { n: "Airedale Terrier", e: "🐕", hunger: 1.1, walk: 1.2, fun: 1.2, energy: 1.2, chaos: 1.2, reaction: 5000, trait: "King of terriers. Also of trouble." },
+  { n: "Akita", e: "🐕", hunger: 1.1, walk: 1.0, fun: 0.8, energy: 0.9, chaos: 0.9, reaction: 5300, trait: "Dignified. Suspicious of everyone." },
+  { n: "Alaskan Malamute", e: "🐺", hunger: 1.3, walk: 1.3, fun: 1.1, energy: 1.2, chaos: 1.2, reaction: 5000, trait: "Built to pull sleds. Now pulls you." },
+  { n: "American Bulldog", e: "🐕", hunger: 1.3, walk: 0.9, fun: 1.1, energy: 0.8, chaos: 1.0, reaction: 5400, trait: "Muscle-bound couch potato." },
+  { n: "Australian Cattle Dog", e: "🐕", hunger: 1.0, walk: 1.4, fun: 1.4, energy: 1.3, chaos: 1.3, reaction: 4400, trait: "Will herd you. And your furniture." },
+  { n: "Australian Shepherd", e: "🐕", hunger: 1.0, walk: 1.3, fun: 1.4, energy: 1.3, chaos: 1.2, reaction: 4500, trait: "Smart. Will outsmart you daily." },
+  { n: "Basenji", e: "🐕", hunger: 0.9, walk: 1.1, fun: 1.2, energy: 1.0, chaos: 1.1, reaction: 5100, trait: "Doesn't bark. Yodels instead." },
+  { n: "Basset Hound", e: "🐕", hunger: 1.4, walk: 0.7, fun: 0.7, energy: 0.6, chaos: 0.9, reaction: 6200, trait: "Nose to the ground. Ears on the ground." },
+  { n: "Beagle", e: "🐕", hunger: 1.3, walk: 1.1, fun: 1.2, energy: 1.1, chaos: 1.4, reaction: 4700, trait: "Follows nose. Nose leads to trouble." },
+  { n: "Bernese Mountain Dog", e: "🐕", hunger: 1.4, walk: 1.0, fun: 0.9, energy: 0.9, chaos: 0.6, reaction: 6000, trait: "100 lbs of wholesome." },
+  { n: "Bichon Frise", e: "🐩", hunger: 0.8, walk: 1.0, fun: 1.2, energy: 1.1, chaos: 0.9, reaction: 5200, trait: "Tiny cloud. Surprising energy." },
+  { n: "Bloodhound", e: "🐕", hunger: 1.3, walk: 1.0, fun: 0.8, energy: 0.8, chaos: 1.1, reaction: 5800, trait: "Tracking scent of what, he won't say." },
+  { n: "Border Collie", e: "🐕", hunger: 1.0, walk: 1.4, fun: 1.5, energy: 1.4, chaos: 1.2, reaction: 4000, trait: "Smartest dog alive. Needs a job." },
+  { n: "Borzoi", e: "🐕", hunger: 1.1, walk: 1.1, fun: 0.9, energy: 0.8, chaos: 0.7, reaction: 5800, trait: "The loaf of dogs. Elegant, long." },
+  { n: "Boston Terrier", e: "🐶", hunger: 1.0, walk: 1.0, fun: 1.2, energy: 1.0, chaos: 1.0, reaction: 5000, trait: "Tuxedoed trouble. In a good way." },
+  { n: "Boxer", e: "🐕", hunger: 1.2, walk: 1.2, fun: 1.4, energy: 1.3, chaos: 1.2, reaction: 4600, trait: "Zoomie merchant. Lifetime supply." },
+  { n: "Brittany", e: "🐕", hunger: 1.0, walk: 1.3, fun: 1.3, energy: 1.2, chaos: 1.0, reaction: 4800, trait: "Bird-obsessed. Everything is a bird." },
+  { n: "Bulldog", e: "🐶", hunger: 1.3, walk: 0.6, fun: 0.8, energy: 0.5, chaos: 0.5, reaction: 6500, trait: "Nap champion. World record holder." },
+  { n: "Cairn Terrier", e: "🐕", hunger: 0.9, walk: 1.1, fun: 1.3, energy: 1.2, chaos: 1.3, reaction: 4800, trait: "Small. Scruffy. Convinced he's a wolf." },
+  { n: "Cane Corso", e: "🐕", hunger: 1.3, walk: 1.1, fun: 1.0, energy: 1.0, chaos: 0.8, reaction: 5400, trait: "Italian. Serious. Judges your shoes." },
+  { n: "Cavalier King Charles", e: "🐶", hunger: 0.9, walk: 0.9, fun: 1.1, energy: 0.9, chaos: 0.6, reaction: 5800, trait: "Living velcro. Loves everyone." },
+  { n: "Chihuahua", e: "🐶", hunger: 0.7, walk: 0.8, fun: 1.1, energy: 1.0, chaos: 1.4, reaction: 4500, trait: "Tiny. Yappy. Fears nothing." },
+  { n: "Chow Chow", e: "🐕", hunger: 1.1, walk: 0.8, fun: 0.7, energy: 0.7, chaos: 0.7, reaction: 5800, trait: "Lion-shaped. Cat-hearted." },
+  { n: "Cocker Spaniel", e: "🐶", hunger: 1.0, walk: 1.1, fun: 1.2, energy: 1.1, chaos: 1.0, reaction: 5000, trait: "Cheerful. Ears in every puddle." },
+  { n: "Collie", e: "🐕", hunger: 1.0, walk: 1.2, fun: 1.2, energy: 1.2, chaos: 0.9, reaction: 4800, trait: "Lassie. Will save you from a well." },
+  { n: "Corgi (Pembroke)", e: "🐕", hunger: 1.1, walk: 1.2, fun: 1.3, energy: 1.1, chaos: 1.1, reaction: 4800, trait: "Short king. Big opinions." },
+  { n: "Dachshund", e: "🐕", hunger: 1.0, walk: 0.9, fun: 1.1, energy: 0.9, chaos: 1.2, reaction: 5000, trait: "Hot dog. Stubborn. Built low." },
+  { n: "Dalmatian", e: "🐕", hunger: 1.1, walk: 1.4, fun: 1.3, energy: 1.3, chaos: 1.1, reaction: 4700, trait: "Needs to run 5k before breakfast." },
+  { n: "Doberman Pinscher", e: "🐕", hunger: 1.1, walk: 1.3, fun: 1.2, energy: 1.2, chaos: 0.9, reaction: 4700, trait: "Sleek. Loyal. Serious face." },
+  { n: "English Setter", e: "🐕", hunger: 1.1, walk: 1.3, fun: 1.2, energy: 1.2, chaos: 0.9, reaction: 5000, trait: "Dignified hunter. Speckled everything." },
+  { n: "French Bulldog", e: "🐶", hunger: 1.0, walk: 0.7, fun: 1.0, energy: 0.6, chaos: 0.7, reaction: 6200, trait: "Snores at 90 dB. Worth it." },
+  { n: "German Shepherd", e: "🐕‍🦺", hunger: 1.2, walk: 1.3, fun: 1.2, energy: 1.2, chaos: 0.9, reaction: 4500, trait: "Good job. Every day. All the jobs." },
+  { n: "Golden Retriever", e: "🦮", hunger: 1.2, walk: 1.1, fun: 1.2, energy: 1.0, chaos: 0.8, reaction: 5200, trait: "Everyone's best friend. Including yours." },
+  { n: "Great Dane", e: "🐕", hunger: 1.5, walk: 1.0, fun: 0.9, energy: 0.8, chaos: 0.7, reaction: 5800, trait: "Horse. Also a dog. Both." },
+  { n: "Greyhound", e: "🐕", hunger: 1.0, walk: 1.0, fun: 0.9, energy: 0.5, chaos: 0.6, reaction: 5500, trait: "Sprints for 30 sec. Sleeps for 23 hrs." },
+  { n: "Havanese", e: "🐶", hunger: 0.8, walk: 0.9, fun: 1.1, energy: 0.9, chaos: 0.7, reaction: 5300, trait: "Silky clown. Cuban charm." },
+  { n: "Irish Setter", e: "🐕", hunger: 1.1, walk: 1.3, fun: 1.3, energy: 1.2, chaos: 1.0, reaction: 4800, trait: "Red hair. Red flags. Red carpet." },
+  { n: "Jack Russell Terrier", e: "🐕", hunger: 1.0, walk: 1.4, fun: 1.5, energy: 1.3, chaos: 1.6, reaction: 4000, trait: "100% chaos, 0% chill." },
+  { n: "Japanese Chin", e: "🐶", hunger: 0.8, walk: 0.7, fun: 0.9, energy: 0.8, chaos: 0.6, reaction: 5500, trait: "Thinks it's a cat. Often correct." },
+  { n: "Labrador Retriever", e: "🦮", hunger: 1.5, walk: 1.1, fun: 1.2, energy: 1.0, chaos: 0.9, reaction: 5100, trait: "Eats rocks. Apologizes. Eats more rocks." },
+  { n: "Maltese", e: "🐩", hunger: 0.8, walk: 0.8, fun: 1.0, energy: 0.9, chaos: 0.7, reaction: 5400, trait: "Pocket-sized royalty." },
+  { n: "Miniature Schnauzer", e: "🐕", hunger: 0.9, walk: 1.1, fun: 1.2, energy: 1.1, chaos: 1.2, reaction: 4800, trait: "Beard. Strong opinions about the beard." },
+  { n: "Newfoundland", e: "🐕", hunger: 1.5, walk: 0.9, fun: 0.8, energy: 0.8, chaos: 0.5, reaction: 6000, trait: "Giant water-rescuing cloud." },
+  { n: "Papillon", e: "🐶", hunger: 0.7, walk: 0.9, fun: 1.2, energy: 1.0, chaos: 0.9, reaction: 5000, trait: "Butterfly ears. Genius brain." },
+  { n: "Pekingese", e: "🐕", hunger: 0.9, walk: 0.6, fun: 0.7, energy: 0.6, chaos: 0.7, reaction: 6000, trait: "Imperial. Grumpy. Slightly smug." },
+  { n: "Pit Bull", e: "🐕", hunger: 1.2, walk: 1.2, fun: 1.3, energy: 1.1, chaos: 0.9, reaction: 4800, trait: "Muscle-bound goofball. All love." },
+  { n: "Pomeranian", e: "🐕", hunger: 0.8, walk: 0.9, fun: 1.2, energy: 1.0, chaos: 1.3, reaction: 4600, trait: "Ball of floof. Ball of fury." },
+  { n: "Poodle (Standard)", e: "🐩", hunger: 1.1, walk: 1.2, fun: 1.3, energy: 1.1, chaos: 0.8, reaction: 4500, trait: "Smart. Fancy. Smarter than you." },
+  { n: "Pug", e: "🐶", hunger: 1.2, walk: 0.7, fun: 1.0, energy: 0.6, chaos: 0.8, reaction: 6000, trait: "Loaf. Snort. Repeat." },
+  { n: "Rhodesian Ridgeback", e: "🐕", hunger: 1.2, walk: 1.2, fun: 1.1, energy: 1.0, chaos: 0.9, reaction: 5000, trait: "Bred to hunt lions. Now hunts treats." },
+  { n: "Rottweiler", e: "🐕", hunger: 1.3, walk: 1.1, fun: 1.1, energy: 1.0, chaos: 0.8, reaction: 5200, trait: "Big scary softie." },
+  { n: "Saint Bernard", e: "🐕", hunger: 1.5, walk: 0.9, fun: 0.9, energy: 0.7, chaos: 0.6, reaction: 6200, trait: "Drool. Love. More drool." },
+  { n: "Saluki", e: "🐕", hunger: 1.0, walk: 1.2, fun: 0.9, energy: 0.7, chaos: 0.6, reaction: 5600, trait: "Ancient. Regal. Eye-liner on fleek." },
+  { n: "Samoyed", e: "🐕", hunger: 1.2, walk: 1.3, fun: 1.3, energy: 1.1, chaos: 1.0, reaction: 4800, trait: "Smile bred in. Grudges not possible." },
+  { n: "Schnauzer (Standard)", e: "🐕", hunger: 1.1, walk: 1.2, fun: 1.2, energy: 1.1, chaos: 1.1, reaction: 4900, trait: "Beard. Brains. Bite." },
+  { n: "Shar-Pei", e: "🐕", hunger: 1.0, walk: 0.8, fun: 0.8, energy: 0.7, chaos: 0.8, reaction: 5800, trait: "Wrinkled. Aloof. Unbothered." },
+  { n: "Shetland Sheepdog", e: "🐕", hunger: 1.0, walk: 1.2, fun: 1.3, energy: 1.2, chaos: 1.1, reaction: 4500, trait: "Barks at every molecule." },
+  { n: "Shiba Inu", e: "🐕", hunger: 0.9, walk: 1.1, fun: 1.0, energy: 1.0, chaos: 1.2, reaction: 5000, trait: "Much stubborn. Very meme. Wow." },
+  { n: "Shih Tzu", e: "🐩", hunger: 0.9, walk: 0.7, fun: 0.9, energy: 0.7, chaos: 0.6, reaction: 5800, trait: "Living hair accessory." },
+  { n: "Siberian Husky", e: "🐺", hunger: 1.2, walk: 1.4, fun: 1.4, energy: 1.3, chaos: 1.5, reaction: 4200, trait: "Escape artist. Drama queen. Loud." },
+  { n: "Staffordshire Bull Terrier", e: "🐕", hunger: 1.1, walk: 1.1, fun: 1.3, energy: 1.1, chaos: 1.0, reaction: 4900, trait: "Smiley muscle. Very bouncy." },
+  { n: "Vizsla", e: "🐕", hunger: 1.1, walk: 1.4, fun: 1.4, energy: 1.3, chaos: 1.1, reaction: 4500, trait: "Velcro dog. You are now the couch." },
+  { n: "Weimaraner", e: "🐕", hunger: 1.2, walk: 1.4, fun: 1.3, energy: 1.3, chaos: 1.2, reaction: 4600, trait: "Silver ghost. Needs a MARATHON." },
+  { n: "West Highland White", e: "🐕", hunger: 0.9, walk: 1.1, fun: 1.2, energy: 1.1, chaos: 1.2, reaction: 4900, trait: "Small. White. Absolutely convinced." },
+  { n: "Whippet", e: "🐕", hunger: 0.9, walk: 1.1, fun: 0.9, energy: 0.6, chaos: 0.7, reaction: 5300, trait: "Tiny greyhound. Couch aficionado." },
+  { n: "Yorkshire Terrier", e: "🐕", hunger: 0.8, walk: 0.9, fun: 1.1, energy: 1.0, chaos: 1.3, reaction: 4700, trait: "Tiny. Loud. Unimpressed." },
+];
+
+// ============================================
+// EVENTS — stuff to click-to-save
+// ============================================
+const EVENTS = [
+  { emoji: '🐿️', label: 'SQUIRREL!',   penalty: 10, catch: 'Saved the squirrel. And your hands.', fail: 'started WW3 with a squirrel' },
+  { emoji: '🧦', label: 'MY SOCK!',     penalty: 6,  catch: 'Rescued your sock. It is damp now.', fail: 'ate a full sock' },
+  { emoji: '👟', label: 'THE SHOE',     penalty: 8,  catch: 'Shoe saved. Laces did not make it.', fail: 'devoured your nice shoe' },
+  { emoji: '🦴', label: 'BONE!!',       penalty: 12, catch: 'Yanked the chicken bone out. Close call.', fail: 'swallowed a chicken bone', lethal: 0.15, death: 'choking on a chicken bone' },
+  { emoji: '🚪', label: 'ESCAPING',     penalty: 15, catch: 'Caught them at the door. Barely.', fail: 'bolted out the door', lethal: 0.12, death: 'a traffic accident after escaping' },
+  { emoji: '🧻', label: 'TOILET PAPER', penalty: 5,  catch: 'The bathroom survives another day.', fail: 'TP-ed the entire house' },
+  { emoji: '🗑️', label: 'GARBAGE!!',    penalty: 10, catch: 'Pulled them out of the trash.', fail: "ate last week's leftovers", lethal: 0.04, death: 'food poisoning from the trash' },
+  { emoji: '🐈', label: 'CAT BEEF',     penalty: 9,  catch: 'Broke up the cat feud. For now.', fail: 'lost a fight to a cat' },
+  { emoji: '📱', label: 'YOUR PHONE',   penalty: 7,  catch: 'Phone saved. Screen protector MVP.', fail: 'crunched your screen' },
+  { emoji: '🪴', label: 'PLANT CRIME',  penalty: 6,  catch: 'The fern lives. Barely.', fail: 'decapitated the fern', lethal: 0.05, death: 'a poisonous houseplant' },
+  { emoji: '🥾', label: 'HIKING BOOT',  penalty: 8,  catch: 'Hiking boot saved.', fail: 'chewed through a Gore-Tex boot' },
+  { emoji: '🍫', label: 'CHOCOLATE!!',  penalty: 18, catch: 'Chocolate confiscated. You saved a life.', fail: 'ate chocolate (VET VISIT!)', lethal: 0.25, death: 'chocolate poisoning' },
+];
+
+const RANDOM_NAMES = [
+  "Kevin","Noodle","Biscuit","Pickle","Muffin","Bowser","Brenda","Chad","Gary","Todd",
+  "Steve","Brian","Wilbur","Gus","Mochi","Bean","Taco","Waffle","Dumpling","Cheese",
+  "Gravy","Sushi","Nacho","Peanut","Tofu","Ziggy","Archie","Milo","Luna","Daisy",
+  "Rocky","Buddy","Max","Charlie","Cooper","Bella","Lucy","Molly","Oscar","Murphy"
+];
+
+const IDLE_MOODS = [
+  'panting ominously','staring at the wall','plotting something','chewing on air',
+  'zoomies incoming','pretending to be good','sniffing the void','wagging at nothing',
+  'deeply suspicious','dreaming about cheese','contemplating chaos','loading mischief',
+];
+
+const FEED_MSGS = ['Inhaled the food bowl.','Ate the bowl. Also the food.','Food: 0.3 seconds, gone.','Does not chew. Just absorbs.'];
+const WALK_MSGS = ['Walked them. They walked YOU.','Sniffed every lamppost in town.','Dragged you for 2 miles.','Pulled like a freight train.'];
+const PLAY_MSGS = ['Ball destroyed in 4 seconds.','Tug of war. You lost.','Fetched the ball. Kept the ball.','Did zoomies for 10 minutes.'];
+const PET_MSGS  = ['Pets accepted. Graciously.','Rolled over for belly rubs.','Licked your face. Gross.','Good dog. For now.'];
+
+// ============================================
+// CONSTANTS
+// ============================================
+const TICKS_PER_YEAR = 180;  // 3 minutes per dog year — full 19yr life ~57 min
+const MAX_AGE_YEARS = 19;    // dogs pass peacefully at 19
+const COOLDOWN_MS = 1700;    // action button cooldown
+
+// ============================================
+// COOLDOWN SYSTEM
+// ============================================
+const cooldownIntervals = {};
+
+function isOnCooldown(type) {
+  return !!cooldownIntervals[type];
+}
+
+function startCooldown(type) {
+  const btn = document.getElementById(type + 'Btn');
+  if (!btn) return;
+  const timerEl = btn.querySelector('.cooldown-timer');
+  btn.classList.add('cooldown');
+  const startTime = Date.now();
+
+  const updateDisplay = () => {
+    const remaining = COOLDOWN_MS - (Date.now() - startTime);
+    if (remaining <= 0) {
+      clearInterval(cooldownIntervals[type]);
+      delete cooldownIntervals[type];
+      btn.classList.remove('cooldown');
+      if (timerEl) timerEl.textContent = '';
+    } else {
+      if (timerEl) timerEl.textContent = (remaining / 1000).toFixed(1);
+    }
+  };
+  updateDisplay();
+  cooldownIntervals[type] = setInterval(updateDisplay, 100);
+}
+
+function clearAllCooldowns() {
+  Object.keys(cooldownIntervals).forEach(type => {
+    clearInterval(cooldownIntervals[type]);
+    delete cooldownIntervals[type];
+    const btn = document.getElementById(type + 'Btn');
+    if (btn) {
+      btn.classList.remove('cooldown');
+      const t = btn.querySelector('.cooldown-timer');
+      if (t) t.textContent = '';
+    }
+  });
+}
+
+// ============================================
+// AUDIO SYSTEM — Web Audio API (no external files)
+// ============================================
+let audioCtx = null;
+let musicGain = null;
+let sfxGain = null;
+let audioEnabled = true;
+let musicStarted = false;
+let musicLoopTimer = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = audioEnabled ? 0.06 : 0;
+    musicGain.connect(audioCtx.destination);
+    sfxGain = audioCtx.createGain();
+    sfxGain.gain.value = audioEnabled ? 0.25 : 0;
+    sfxGain.connect(audioCtx.destination);
+  } catch (e) { audioCtx = null; }
+}
+
+function resumeAudioIfNeeded() {
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// Core note/tone helper
+function tone(freq, startOffset, duration, type, destGain, peak = 0.8) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime + startOffset;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  osc.connect(gain);
+  gain.connect(destGain || sfxGain);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(peak, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+  return { osc, gain };
+}
+
+function glide(freqStart, freqEnd, startOffset, duration, type, peak = 0.6) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime + startOffset;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freqStart, now);
+  osc.frequency.linearRampToValueAtTime(freqEnd, now + duration);
+  osc.connect(gain);
+  gain.connect(sfxGain);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(peak, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+// ---- PEACEFUL MUSIC ----
+// I-vi-IV-V progression in C major, gentle arpeggios + bass drone
+const MUSIC_PATTERN = [
+  // [root bass, 4 arpeggio notes]
+  { bass: 130.81, notes: [261.63, 329.63, 392.00, 329.63] }, // C major
+  { bass: 110.00, notes: [220.00, 261.63, 329.63, 261.63] }, // A minor
+  { bass: 87.31,  notes: [174.61, 220.00, 261.63, 220.00] }, // F major
+  { bass: 98.00,  notes: [196.00, 246.94, 293.66, 246.94] }, // G major
+];
+const MUSIC_NOTE_DUR = 0.5;
+const MUSIC_CHORD_DUR = 4 * MUSIC_NOTE_DUR;
+const MUSIC_LOOP_DUR = MUSIC_PATTERN.length * MUSIC_CHORD_DUR;
+
+function playMusicLoop() {
+  if (!audioCtx || !musicStarted) return;
+  MUSIC_PATTERN.forEach((chord, chordIdx) => {
+    const chordStart = chordIdx * MUSIC_CHORD_DUR;
+    // Bass drone — sine, held long
+    tone(chord.bass, chordStart, MUSIC_CHORD_DUR * 0.95, 'sine', musicGain, 0.5);
+    // Arpeggio melody — triangle, one per beat
+    chord.notes.forEach((freq, i) => {
+      tone(freq, chordStart + i * MUSIC_NOTE_DUR, MUSIC_NOTE_DUR * 0.85, 'triangle', musicGain, 0.35);
+    });
+  });
+  musicLoopTimer = setTimeout(playMusicLoop, MUSIC_LOOP_DUR * 1000);
+}
+
+function startMusic() {
+  if (musicStarted) return;
+  initAudio();
+  resumeAudioIfNeeded();
+  if (!audioCtx) return;
+  musicStarted = true;
+  playMusicLoop();
+}
+
+function toggleAudio() {
+  audioEnabled = !audioEnabled;
+  initAudio();
+  resumeAudioIfNeeded();
+  if (musicGain) musicGain.gain.value = audioEnabled ? 0.06 : 0;
+  if (sfxGain) sfxGain.gain.value = audioEnabled ? 0.25 : 0;
+  const btn = document.getElementById('audioToggle');
+  btn.textContent = audioEnabled ? '🔊' : '🔇';
+  btn.classList.toggle('muted', !audioEnabled);
+  if (audioEnabled && !musicStarted) startMusic();
+}
+
+// ---- SFX — one function per sound ----
+function sfxFeed() {
+  // 3 chomps: NOM NOM NOM
+  if (!audioCtx) return;
+  for (let i = 0; i < 3; i++) {
+    tone(140 - i * 15, i * 0.11, 0.09, 'square', sfxGain, 0.6);
+    tone(70, i * 0.11, 0.09, 'sine', sfxGain, 0.4);
+  }
+}
+
+function sfxWalk() {
+  // Paw-paw-paw-paw pitter-patter
+  if (!audioCtx) return;
+  const pattern = [0, 0.09, 0.2, 0.29, 0.4];
+  pattern.forEach((t, i) => {
+    const freq = 700 + (i % 2) * 200 + Math.random() * 80;
+    tone(freq, t, 0.04, 'triangle', sfxGain, 0.35);
+  });
+}
+
+function sfxPlay() {
+  // Goofy football whistle — slide up then down
+  if (!audioCtx) return;
+  glide(500, 1000, 0, 0.12, 'sine', 0.5);
+  glide(1000, 700, 0.12, 0.18, 'sine', 0.45);
+  // A little squeaky honk at the end
+  setTimeout(() => glide(600, 900, 0, 0.08, 'square', 0.3), 320);
+}
+
+function sfxPet() {
+  // Soft warm chime (major third)
+  if (!audioCtx) return;
+  tone(660, 0, 0.6, 'sine', sfxGain, 0.4);
+  tone(880, 0.04, 0.55, 'sine', sfxGain, 0.3);
+  tone(1320, 0.08, 0.5, 'sine', sfxGain, 0.2);
+}
+
+function sfxAlert() {
+  // Event spawn — two quick beeps
+  if (!audioCtx) return;
+  tone(880, 0, 0.08, 'square', sfxGain, 0.5);
+  tone(880, 0.13, 0.08, 'square', sfxGain, 0.5);
+}
+
+function sfxCatch() {
+  // Happy ascending arpeggio
+  if (!audioCtx) return;
+  tone(523, 0,    0.1, 'triangle', sfxGain, 0.6);
+  tone(659, 0.08, 0.1, 'triangle', sfxGain, 0.6);
+  tone(784, 0.16, 0.2, 'triangle', sfxGain, 0.6);
+}
+
+function sfxMiss() {
+  // Wah-wah sad trombone
+  if (!audioCtx) return;
+  glide(300, 220, 0, 0.18, 'sawtooth', 0.4);
+  glide(220, 165, 0.2, 0.3, 'sawtooth', 0.4);
+}
+
+function sfxSleep() {
+  // Snore: low fade in/out
+  if (!audioCtx) return;
+  glide(100, 75, 0, 0.4, 'sawtooth', 0.25);
+}
+
+function sfxWakeGrumble() {
+  // Warning growl
+  if (!audioCtx) return;
+  glide(130, 90, 0, 0.25, 'sawtooth', 0.35);
+}
+
+function sfxWakeDeath() {
+  // RAGE CHOMPS
+  if (!audioCtx) return;
+  for (let i = 0; i < 6; i++) {
+    tone(120 - i * 5, i * 0.07, 0.06, 'square', sfxGain, 0.7);
+  }
+  glide(400, 80, 0.5, 0.6, 'sawtooth', 0.4);
+}
+
+function sfxDeath() {
+  // Descending sad tone
+  if (!audioCtx) return;
+  glide(440, 50, 0, 1.1, 'sawtooth', 0.4);
+}
+
+function sfxOldAge() {
+  // Peaceful ascending chord — bittersweet
+  if (!audioCtx) return;
+  tone(392, 0,    1.6, 'sine', sfxGain, 0.4);
+  tone(523, 0.25, 1.4, 'sine', sfxGain, 0.35);
+  tone(659, 0.5,  1.2, 'sine', sfxGain, 0.3);
+  tone(784, 0.75, 1.0, 'sine', sfxGain, 0.25);
+}
+
+function sfxWin() {
+  // Victory fanfare
+  if (!audioCtx) return;
+  [523, 659, 784, 1047].forEach((f, i) => {
+    tone(f, i * 0.1, 0.4, 'triangle', sfxGain, 0.5);
+  });
+}
+
+function sfxLose() {
+  // Sad descending
+  if (!audioCtx) return;
+  [440, 349, 294, 196].forEach((f, i) => {
+    tone(f, i * 0.18, 0.4, 'sawtooth', sfxGain, 0.35);
+  });
+}
+
+function sfxClick() {
+  // Menu click
+  if (!audioCtx) return;
+  tone(600, 0, 0.04, 'square', sfxGain, 0.3);
+}
+
+function sfxEggShake() {
+  // Rapid soft taps — egg rattle
+  if (!audioCtx) return;
+  for (let i = 0; i < 5; i++) {
+    tone(220 + Math.random() * 80, i * 0.14, 0.03, 'square', sfxGain, 0.28);
+  }
+}
+
+function sfxCrack() {
+  // Shell crack — sharp, layered
+  if (!audioCtx) return;
+  tone(1400, 0,    0.03, 'square', sfxGain, 0.5);
+  tone(900,  0.03, 0.05, 'sawtooth', sfxGain, 0.4);
+  tone(500,  0.08, 0.08, 'sawtooth', sfxGain, 0.3);
+}
+
+function sfxHatch() {
+  // Ascending chime — a new life arrives
+  if (!audioCtx) return;
+  [523, 659, 784, 1047, 1319].forEach((f, i) => {
+    tone(f, i * 0.08, 0.35, 'triangle', sfxGain, 0.5);
+  });
+}
+
+// ============================================
+// SAVE FILES (infinite mode only, 3 slots)
+// ============================================
+const SAVE_SLOTS = 3;
+const SAVE_KEY_PREFIX = 'petling-save-';
+
+async function loadAllSaves() {
+  const saves = [];
+  for (let i = 0; i < SAVE_SLOTS; i++) {
+    saves.push(await loadSave(i));
+  }
+  return saves;
+}
+
+async function loadSave(slot) {
+  try {
+    if (!window.storage || !window.storage.get) return null;
+    const result = await window.storage.get(SAVE_KEY_PREFIX + slot);
+    if (!result || !result.value) return null;
+    return JSON.parse(result.value);
+  } catch (e) { return null; }
+}
+
+async function writeSave(slot, data) {
+  try {
+    if (!window.storage || !window.storage.set) return;
+    await window.storage.set(SAVE_KEY_PREFIX + slot, JSON.stringify(data));
+  } catch (e) { /* silent */ }
+}
+
+async function deleteSave(slot) {
+  try {
+    if (!window.storage || !window.storage.delete) return;
+    await window.storage.delete(SAVE_KEY_PREFIX + slot);
+  } catch (e) { /* silent */ }
+  // Also overwrite blank in case delete doesn't work
+  try {
+    if (window.storage && window.storage.set) {
+      await window.storage.set(SAVE_KEY_PREFIX + slot, '');
+    }
+  } catch (e) { /* silent */ }
+}
+
+function currentSaveData() {
+  return {
+    name: state.name,
+    breed: state.breed,
+    hunger: state.hunger,
+    walk: state.walk,
+    fun: state.fun,
+    energy: state.energy,
+    angel: state.angel,
+    tickCount: tickCount,
+    deathChance: state.deathChance,
+    eventsHandled: state.eventsHandled,
+    eventsMissed: state.eventsMissed,
+    savedAt: Date.now(),
+  };
+}
+
+async function autoSave() {
+  if (state.gameMode !== 'infinite' || state.currentSaveSlot == null || !state.alive) return;
+  await writeSave(state.currentSaveSlot, currentSaveData());
+}
+
+// Map for save-slot delete-confirm state (one per slot)
+const slotDeleteConfirm = {};
+
+async function renderSavesList() {
+  const list = document.getElementById('savesList');
+  const saves = await loadAllSaves();
+  list.innerHTML = '';
+
+  for (let i = 0; i < SAVE_SLOTS; i++) {
+    const save = saves[i];
+    const slot = document.createElement('div');
+    if (!save) {
+      slot.className = 'save-slot empty';
+      slot.innerHTML = `+ NEW DOG — SLOT ${i + 1}`;
+      slot.onclick = () => startNewInfiniteGame(i);
+    } else {
+      const age = Math.floor((save.tickCount || 0) / TICKS_PER_YEAR);
+      slot.className = 'save-slot';
+      slot.innerHTML = `
+        <div class="save-slot-emoji">${save.breed.e}</div>
+        <div class="save-slot-info">
+          <div class="save-slot-name">${save.name.toUpperCase()}</div>
+          <div class="save-slot-meta">${save.breed.n} · ${age} ${age === 1 ? 'yr' : 'yrs'}</div>
+        </div>
+        <button class="save-slot-delete" data-slot="${i}">✕</button>
+      `;
+      slot.onclick = (e) => {
+        if (e.target.classList.contains('save-slot-delete')) return;
+        loadInfiniteGame(i, save);
+      };
+      const delBtn = slot.querySelector('.save-slot-delete');
+      delBtn.onclick = async (e) => {
+        e.stopPropagation();
+        if (slotDeleteConfirm[i]) {
+          clearTimeout(slotDeleteConfirm[i]);
+          delete slotDeleteConfirm[i];
+          await deleteSave(i);
+          sfxLose();
+          renderSavesList();
+        } else {
+          delBtn.classList.add('confirm');
+          delBtn.textContent = 'CONFIRM?';
+          sfxClick();
+          slotDeleteConfirm[i] = setTimeout(() => {
+            delBtn.classList.remove('confirm');
+            delBtn.textContent = '✕';
+            delete slotDeleteConfirm[i];
+          }, 2500);
+        }
+      };
+    }
+    list.appendChild(slot);
+  }
+}
+
+function startNewInfiniteGame(slot) {
+  state.currentSaveSlot = slot;
+  goTo('breed');
+}
+
+function loadInfiniteGame(slot, save) {
+  state.currentSaveSlot = slot;
+  state.breed = save.breed;
+  state.name = save.name;
+  state.pendingLoadData = save;
+  unlockAchievement('elder_sage');
+  startGame();
+}
+
+// ============================================
+// ACHIEVEMENTS
+// ============================================
+const ACHIEVEMENTS = [
+  { id: 'first_feed',  emoji: '🍽️', name: 'FIRST BITE',     category: 'FIRSTS' },
+  { id: 'first_walk',  emoji: '🦮', name: 'FIRST WALK',     category: 'FIRSTS' },
+  { id: 'first_play',  emoji: '🏈', name: 'FIRST FETCH',    category: 'FIRSTS' },
+  { id: 'first_pet',   emoji: '❤️', name: 'FIRST CUDDLE',   category: 'FIRSTS' },
+  { id: 'sit',         emoji: '🪑', name: 'SIT',            category: 'TRICKS' },
+  { id: 'stay',        emoji: '🚫', name: 'STAY',           category: 'TRICKS' },
+  { id: 'shake',       emoji: '🤝', name: 'SHAKE',          category: 'TRICKS' },
+  { id: 'fetch',       emoji: '🦴', name: 'FETCH',          category: 'TRICKS' },
+  { id: 'age_1',       emoji: '🍼', name: 'PUPPY DAYS',     category: 'LIFE' },
+  { id: 'age_5',       emoji: '🎂', name: 'BIG KID',        category: 'LIFE' },
+  { id: 'age_15',      emoji: '🧓', name: 'WISE ELDER',     category: 'LIFE' },
+  { id: 'age_19',      emoji: '👼', name: 'FULL LIFE',      category: 'LIFE' },
+  { id: 'lightning',   emoji: '⚡', name: 'LIGHTNING',      category: 'SKILL' },
+  { id: 'streak_5',    emoji: '🎯', name: 'ON A ROLL',      category: 'SKILL' },
+  { id: 'streak_10',   emoji: '🔥', name: 'UNSTOPPABLE',    category: 'SKILL' },
+  { id: 'catches_100', emoji: '💯', name: 'CENTURION',      category: 'SKILL' },
+  { id: 'hero',        emoji: '🍫', name: 'HEROIC RESCUE',  category: 'SPECIAL' },
+  { id: 'explorer',    emoji: '🌍', name: 'BREED EXPLORER', category: 'SPECIAL' },
+  { id: 'elder_sage',  emoji: '💾', name: 'CONTINUE',       category: 'SPECIAL' },
+  { id: 'collector',   emoji: '👑', name: 'COLLECTOR',      category: 'SPECIAL' },
+];
+
+const ACH_KEY = 'petling-achievements';
+const STATS_KEY = 'petling-stats';
+
+let unlockedAchievements = new Set();
+let persistentStats = { totalCatches: 0, breedsTried: [] };
+
+async function loadAchievements() {
+  try {
+    if (!window.storage || !window.storage.get) return;
+    const r = await window.storage.get(ACH_KEY);
+    if (r && r.value) {
+      const parsed = JSON.parse(r.value);
+      if (Array.isArray(parsed)) unlockedAchievements = new Set(parsed);
+    }
+  } catch (e) { /* first run */ }
+}
+
+async function saveAchievements() {
+  try {
+    if (window.storage && window.storage.set) {
+      await window.storage.set(ACH_KEY, JSON.stringify([...unlockedAchievements]));
+    }
+  } catch (e) { /* silent */ }
+}
+
+async function loadStats() {
+  try {
+    if (!window.storage || !window.storage.get) return;
+    const r = await window.storage.get(STATS_KEY);
+    if (r && r.value) {
+      const parsed = JSON.parse(r.value);
+      if (parsed && typeof parsed === 'object') persistentStats = { totalCatches: 0, breedsTried: [], ...parsed };
+    }
+  } catch (e) { /* first run */ }
+}
+
+async function saveStats() {
+  try {
+    if (window.storage && window.storage.set) {
+      await window.storage.set(STATS_KEY, JSON.stringify(persistentStats));
+    }
+  } catch (e) { /* silent */ }
+}
+
+const toastQueue = [];
+let toastShowing = false;
+
+function showToast(ach) {
+  toastQueue.push(ach);
+  if (!toastShowing) processToastQueue();
+}
+
+function processToastQueue() {
+  if (toastQueue.length === 0) { toastShowing = false; return; }
+  toastShowing = true;
+  const ach = toastQueue.shift();
+  const toast = document.getElementById('achievementToast');
+  document.getElementById('toastEmoji').textContent = ach.emoji;
+  document.getElementById('toastName').textContent = ach.name;
+  toast.classList.add('show');
+  // Happy ding
+  if (audioCtx) {
+    tone(784, 0,    0.15, 'triangle', sfxGain, 0.5);
+    tone(988, 0.1,  0.15, 'triangle', sfxGain, 0.5);
+    tone(1319, 0.2, 0.3,  'triangle', sfxGain, 0.5);
+  }
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(processToastQueue, 400);
+  }, 2800);
+}
+
+function unlockAchievement(id) {
+  if (unlockedAchievements.has(id)) return;
+  const ach = ACHIEVEMENTS.find(a => a.id === id);
+  if (!ach) return;
+  unlockedAchievements.add(id);
+  saveAchievements();
+  showToast(ach);
+}
+
+function renderAchievementsGallery() {
+  // Clear any pending reset confirmation
+  achResetConfirmPending = false;
+  if (achResetConfirmTimer) clearTimeout(achResetConfirmTimer);
+  const resetBtn = document.getElementById('resetAchievementsBtn');
+  if (resetBtn) {
+    resetBtn.textContent = 'RESET';
+    resetBtn.style.background = '';
+    resetBtn.style.color = '#8a2337';
+  }
+
+  const grid = document.getElementById('achievementsGrid');
+  const progress = document.getElementById('achievementsProgress');
+  progress.textContent = `${unlockedAchievements.size} / ${ACHIEVEMENTS.length} EARNED`;
+
+  // Group by category
+  const cats = {};
+  ACHIEVEMENTS.forEach(a => {
+    if (!cats[a.category]) cats[a.category] = [];
+    cats[a.category].push(a);
+  });
+
+  grid.innerHTML = Object.keys(cats).map(catName => {
+    const items = cats[catName].map(a => {
+      const unlocked = unlockedAchievements.has(a.id);
+      return `
+        <div class="ach-card ${unlocked ? 'unlocked' : 'locked'}">
+          <div class="ach-emoji">${unlocked ? a.emoji : '🔒'}</div>
+          <div class="ach-name">${unlocked ? a.name : '???'}</div>
+        </div>
+      `;
+    }).join('');
+    return `
+      <div class="ach-category">
+        <div class="ach-category-title">${catName}</div>
+        <div class="ach-row">${items}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+let achResetConfirmPending = false;
+let achResetConfirmTimer = null;
+
+async function resetAchievements() {
+  const btn = document.getElementById('resetAchievementsBtn');
+  if (!achResetConfirmPending) {
+    achResetConfirmPending = true;
+    btn.textContent = 'TAP TO CONFIRM';
+    btn.style.background = '#8a2337';
+    btn.style.color = '#fff';
+    sfxClick();
+    achResetConfirmTimer = setTimeout(() => {
+      achResetConfirmPending = false;
+      btn.textContent = 'RESET';
+      btn.style.background = '';
+      btn.style.color = '#8a2337';
+    }, 3000);
+    return;
+  }
+  clearTimeout(achResetConfirmTimer);
+  achResetConfirmPending = false;
+  btn.textContent = 'RESET';
+  btn.style.background = '';
+  btn.style.color = '#8a2337';
+
+  // Reset in-memory and persistent data
+  unlockedAchievements = new Set();
+  persistentStats = { totalCatches: 0, breedsTried: [] };
+
+  try {
+    if (window.storage && window.storage.delete) {
+      await window.storage.delete(ACH_KEY);
+      await window.storage.delete(STATS_KEY);
+    }
+  } catch (e) { /* silent */ }
+  // Belt and suspenders: also overwrite blank
+  try {
+    if (window.storage && window.storage.set) {
+      await window.storage.set(ACH_KEY, JSON.stringify([]));
+      await window.storage.set(STATS_KEY, JSON.stringify(persistentStats));
+    }
+  } catch (e) { /* silent */ }
+
+  renderAchievementsGallery();
+  sfxLose();
+}
+
+// ============================================
+// ENDINGS TRACKING
+// ============================================
+const ENDINGS = [
+  { id: 'win_angel',     emoji: '😇', name: 'GOOD DOG',        type: 'good' },
+  { id: 'old_age',       emoji: '🌅', name: 'REST IN PEACE',   type: 'good' },
+  { id: 'chocolate',     emoji: '🍫', name: 'CHOCOLATE',       type: 'bad'  },
+  { id: 'bone',          emoji: '🦴', name: 'CHOKING',         type: 'bad'  },
+  { id: 'traffic',       emoji: '🚪', name: 'TRAFFIC',         type: 'bad'  },
+  { id: 'plant',         emoji: '🪴', name: 'POISON PLANT',    type: 'bad'  },
+  { id: 'trash',         emoji: '🗑️', name: 'FOOD POISON',     type: 'bad'  },
+  { id: 'neglect',       emoji: '💔', name: 'NEGLECT',         type: 'bad'  },
+  { id: 'mystery',       emoji: '❓', name: 'MYSTERY',         type: 'bad'  },
+  { id: 'woke',          emoji: '🐺', name: 'EATEN ALIVE',     type: 'bad'  },
+  { id: 'moved_out',     emoji: '😈', name: 'MOVED OUT',       type: 'bad'  },
+];
+
+const ENDINGS_STORAGE_KEY = 'petling-endings-unlocked';
+let unlockedEndings = new Set();
+
+async function loadEndings() {
+  try {
+    if (window.storage && window.storage.get) {
+      const result = await window.storage.get(ENDINGS_STORAGE_KEY);
+      if (result && result.value) {
+        const parsed = JSON.parse(result.value);
+        if (Array.isArray(parsed)) unlockedEndings = new Set(parsed);
+      }
+    }
+  } catch (e) {
+    // First run or key doesn't exist — ignore
+  }
+}
+
+async function saveEndings() {
+  try {
+    if (window.storage && window.storage.set) {
+      await window.storage.set(ENDINGS_STORAGE_KEY, JSON.stringify([...unlockedEndings]));
+    }
+  } catch (e) { /* silent */ }
+}
+
+function unlockEnding(id) {
+  if (!unlockedEndings.has(id)) {
+    unlockedEndings.add(id);
+    saveEndings();
+    // Collector achievement when all endings are earned
+    if (unlockedEndings.size >= ENDINGS.length) {
+      unlockAchievement('collector');
+    }
+  }
+}
+
+function renderEndingsGallery() {
+  // Clear any pending reset confirmation when (re)opening gallery
+  resetConfirmPending = false;
+  if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+  const btn = document.getElementById('resetEndingsBtn');
+  if (btn) {
+    btn.textContent = 'RESET';
+    btn.style.background = '';
+    btn.style.color = '#8a2337';
+  }
+
+  const grid = document.getElementById('endingsGrid');
+  const progress = document.getElementById('endingsProgress');
+  progress.textContent = `${unlockedEndings.size} / ${ENDINGS.length} DISCOVERED`;
+  grid.innerHTML = ENDINGS.map(e => {
+    const isUnlocked = unlockedEndings.has(e.id);
+    const classes = ['ending-card', e.type, isUnlocked ? 'unlocked' : 'locked'].join(' ');
+    return `
+      <div class="${classes}">
+        <div class="ending-emoji">${isUnlocked ? e.emoji : '🔒'}</div>
+        <div class="ending-name">${isUnlocked ? e.name : '???'}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+let resetConfirmPending = false;
+let resetConfirmTimer = null;
+
+async function resetEndings() {
+  const btn = document.getElementById('resetEndingsBtn');
+  if (!resetConfirmPending) {
+    // First click — arm the confirmation
+    resetConfirmPending = true;
+    btn.textContent = 'TAP TO CONFIRM';
+    btn.style.background = '#8a2337';
+    btn.style.color = '#fff';
+    sfxClick();
+    // Auto-cancel after 3 seconds
+    resetConfirmTimer = setTimeout(() => {
+      resetConfirmPending = false;
+      btn.textContent = 'RESET';
+      btn.style.background = '';
+      btn.style.color = '#8a2337';
+    }, 3000);
+    return;
+  }
+  // Second click within 3s — actually reset
+  clearTimeout(resetConfirmTimer);
+  resetConfirmPending = false;
+  btn.textContent = 'RESET';
+  btn.style.background = '';
+  btn.style.color = '#8a2337';
+
+  unlockedEndings = new Set();
+  try {
+    if (window.storage && window.storage.delete) {
+      await window.storage.delete(ENDINGS_STORAGE_KEY);
+    }
+  } catch (e) { /* silent */ }
+  // Also overwrite with empty so any stale value is wiped
+  try {
+    if (window.storage && window.storage.set) {
+      await window.storage.set(ENDINGS_STORAGE_KEY, JSON.stringify([]));
+    }
+  } catch (e) { /* silent */ }
+  renderEndingsGallery();
+  sfxLose();
+}
+
+// ============================================
+// STATE
+// ============================================
+const state = {
+  view: 'title',
+  gameMode: 'classic',
+  breed: null,
+  name: '',
+  hunger: 80, walk: 80, fun: 80, energy: 80, angel: 40,
+  alive: true, running: false, sleeping: false,
+  currentEvent: null,
+  age: 0, eventsHandled: 0, eventsMissed: 0,
+  deathChance: 0,
+  wakeAttempts: 0,
+  currentSaveSlot: null,
+  pendingLoadData: null,
+  // Session counters (reset each new dog)
+  feedCount: 0, walkCount: 0, playCount: 0, petCount: 0,
+  currentStreak: 0,
+};
+
+const els = {};
+['hungerBar','walkBar','funBar','energyBar','angelBar','dog','stage','log','screen',
+ 'ageDisplay','dogName','breedLabel','searchInput','breedList','continueBreedBtn',
+ 'chosenEmoji','chosenBreedName','statPreview','nameInput','endDog','endTitle','endStats','endMsg']
+  .forEach(id => els[id] = document.getElementById(id));
+
+// ============================================
+// VIEW NAVIGATION
+// ============================================
+function goTo(view) {
+  // Start music on first user interaction (required by browser autoplay rules)
+  if (!musicStarted) startMusic();
+  else resumeAudioIfNeeded();
+  sfxClick();
+
+  // Save progress if leaving the game screen in infinite mode while dog is alive
+  if (state.view === 'game' && view !== 'game' && state.gameMode === 'infinite' && state.alive) {
+    autoSave();
+  }
+
+  // Clean up if leaving game
+  if (state.view === 'game' && view !== 'game') {
+    stopTimers();
+  }
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const map = { title: 'titleView', mode: 'modeView', breed: 'breedView', name: 'nameView',
+                game: 'gameView', end: 'endView', about: 'aboutView', endings: 'endingsView',
+                saves: 'savesView', achievements: 'achievementsView' };
+  document.getElementById(map[view]).classList.add('active');
+  state.view = view;
+
+  if (view === 'breed') renderBreedList();
+  if (view === 'name') renderNameView();
+  if (view === 'endings') renderEndingsGallery();
+  if (view === 'saves') renderSavesList();
+  if (view === 'achievements') renderAchievementsGallery();
+}
+
+function selectMode(mode) {
+  state.gameMode = mode;
+  state.currentSaveSlot = null;
+  state.pendingLoadData = null;
+  if (mode === 'infinite') goTo('saves');
+  else goTo('breed');
+}
+
+// ============================================
+// BREED SELECT
+// ============================================
+function renderBreedList() {
+  const query = els.searchInput.value.trim().toLowerCase();
+  const filtered = BREEDS.filter(b =>
+    b.n.toLowerCase().includes(query) || b.trait.toLowerCase().includes(query)
+  );
+
+  if (filtered.length === 0) {
+    els.breedList.innerHTML = `<div class="breed-empty">No breeds match "${query}".<br>Try something else.</div>`;
+    return;
+  }
+
+  els.breedList.innerHTML = filtered.map(b => `
+    <div class="breed-item${state.breed && state.breed.n === b.n ? ' selected' : ''}" data-breed="${b.n}">
+      <div class="breed-emoji">${b.e}</div>
+      <div class="breed-info">
+        <div class="breed-name">${b.n.toUpperCase()}</div>
+        <div class="breed-trait">${b.trait}</div>
+      </div>
+      <div class="breed-chevron">›</div>
+    </div>
+  `).join('');
+
+  els.breedList.querySelectorAll('.breed-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const breedName = item.dataset.breed;
+      state.breed = BREEDS.find(b => b.n === breedName);
+      renderBreedList();
+      els.continueBreedBtn.disabled = false;
+    });
+  });
+}
+
+els.searchInput.addEventListener('input', renderBreedList);
+
+// ============================================
+// NAMING VIEW
+// ============================================
+function renderNameView() {
+  if (!state.breed) { goTo('breed'); return; }
+  els.chosenEmoji.textContent = state.breed.e;
+  els.chosenBreedName.textContent = state.breed.n.toUpperCase();
+
+  // Build stat preview with dot ratings
+  const stats = [
+    { name: 'ENERGY',   val: state.breed.energy, invert: false },
+    { name: 'HUNGER',   val: state.breed.hunger, invert: false },
+    { name: 'CHAOS',    val: state.breed.chaos,  invert: false },
+    { name: 'CHILLNESS',val: state.breed.chaos, invert: true },
+  ];
+  const dots = v => {
+    const n = Math.max(1, Math.min(5, Math.round(v * 3.3)));
+    return '●'.repeat(n) + '○'.repeat(5 - n);
+  };
+  els.statPreview.innerHTML = `
+    <div class="stat-preview-row"><span>⚡ ENERGY NEED</span><span class="stat-dots">${dots(state.breed.energy)}</span></div>
+    <div class="stat-preview-row"><span>🍖 APPETITE</span><span class="stat-dots">${dots(state.breed.hunger)}</span></div>
+    <div class="stat-preview-row"><span>💥 CHAOS LEVEL</span><span class="stat-dots">${dots(state.breed.chaos)}</span></div>
+    <div class="stat-preview-row"><span>🧠 SMARTS</span><span class="stat-dots">${dots(state.breed.reaction / 5000)}</span></div>
+  `;
+
+  if (!els.nameInput.value) {
+    els.nameInput.value = '';
+    els.nameInput.placeholder = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+  }
+}
+
+function randomName() {
+  els.nameInput.value = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+}
+
+function adoptDog() {
+  const name = els.nameInput.value.trim() || els.nameInput.placeholder || 'Dog';
+  state.name = name.slice(0, 12);
+  startGame();
+}
+
+// ============================================
+// GAME
+// ============================================
+let tickTimer, chaosTimer, tickCount = 0;
+
+function startGame() {
+  const loaded = state.pendingLoadData;
+
+  // Track breeds for "BREED EXPLORER" (persistent)
+  if (!loaded && state.breed && !persistentStats.breedsTried.includes(state.breed.n)) {
+    persistentStats.breedsTried.push(state.breed.n);
+    saveStats();
+    if (persistentStats.breedsTried.length >= 3) unlockAchievement('explorer');
+  }
+
+  if (loaded) {
+    Object.assign(state, {
+      hunger: loaded.hunger, walk: loaded.walk, fun: loaded.fun,
+      energy: loaded.energy, angel: loaded.angel,
+      alive: true, running: true, sleeping: false,
+      currentEvent: null, age: Math.floor(loaded.tickCount / TICKS_PER_YEAR),
+      eventsHandled: loaded.eventsHandled || 0,
+      eventsMissed: loaded.eventsMissed || 0,
+      deathChance: loaded.deathChance || 0,
+      wakeAttempts: 0,
+      feedCount: 0, walkCount: 0, playCount: 0, petCount: 0,
+      currentStreak: 0,
+    });
+    tickCount = loaded.tickCount || 0;
+  } else {
+    Object.assign(state, {
+      hunger: 80, walk: 80, fun: 80, energy: 80, angel: 40,
+      alive: true, running: true, sleeping: false,
+      currentEvent: null, age: 0,
+      eventsHandled: 0, eventsMissed: 0, deathChance: 0,
+      wakeAttempts: 0,
+      feedCount: 0, walkCount: 0, playCount: 0, petCount: 0,
+      currentStreak: 0,
+    });
+    tickCount = 0;
+  }
+  state.pendingLoadData = null;
+
+  // Clear stage
+  els.stage.querySelectorAll('.event, .thought-bubble').forEach(e => e.remove());
+  const oldMood = document.getElementById('moodIndicator');
+  if (oldMood) oldMood.remove();
+  els.dog.className = 'dog';
+  clearAllCooldowns();
+
+  els.dogName.textContent = state.name.toUpperCase();
+  els.breedLabel.textContent = state.breed.n.toUpperCase().slice(0, 14);
+  document.getElementById('modeLabel').textContent = state.gameMode === 'infinite' ? '♾️ INFINITE MODE' : '🏆 CLASSIC MODE';
+
+  if (loaded) {
+    // Resuming — skip hatch, go straight to gameplay
+    els.log.innerHTML = `<div class="log-line">Welcome back, ${state.name}.</div>`;
+    setDogFace();
+    updateBars();
+    goTo('game');
+    tickTimer = setInterval(tick, 1000);
+    chaosTimer = setInterval(chaosRoll, 3500);
+  } else {
+    // New dog — hatch from an egg
+    els.log.innerHTML = `<div class="log-line">An egg arrived...</div>`;
+    updateBars();
+    goTo('game');
+    // Pause game logic while hatching — timers start after the hatch completes
+    state.running = false;
+    hatchEgg();
+  }
+}
+
+function hatchEgg() {
+  // Stage 1: egg wiggles (0 → 1.6s)
+  els.dog.textContent = '🥚';
+  els.dog.style.fontSize = '64px';
+  els.dog.style.filter = 'contrast(1.1)';
+  els.dog.className = 'dog hatching-wiggle';
+
+  // Repeat shake sounds during the wiggle phase
+  sfxEggShake();
+  setTimeout(sfxEggShake, 500);
+  setTimeout(sfxEggShake, 1000);
+
+  // Stage 2: crack! (1.6s)
+  setTimeout(() => {
+    els.dog.textContent = '🐣';
+    els.dog.className = 'dog hatching-pop';
+    sfxCrack();
+    log(`Something is cracking...`);
+  }, 1600);
+
+  // Stage 3: reveal puppy (2.4s)
+  setTimeout(() => {
+    els.dog.className = 'dog hatching-pop';
+    sfxHatch();
+    setDogFace();
+    log(`🎉 ${state.name} hatched! Meet your new ${state.breed.n}.`);
+    // Start the game timers now
+    state.running = true;
+    tickTimer = setInterval(tick, 1000);
+    chaosTimer = setInterval(chaosRoll, 3500);
+    // Clear the pop animation after it plays once
+    setTimeout(() => {
+      if (state.alive) els.dog.className = 'dog';
+    }, 600);
+  }, 2400);
+}
+
+function stopTimers() {
+  clearInterval(tickTimer);
+  clearInterval(chaosTimer);
+  clearAllCooldowns();
+  state.running = false;
+}
+
+function clamp(v) { return Math.max(0, Math.min(100, v)); }
+
+function log(msg) { els.log.innerHTML = `<div class="log-line">${msg}</div>`; }
+
+function setMood(cls) { els.dog.className = 'dog ' + (cls || ''); }
+
+function getLifeStage(age) {
+  if (age >= 15) return 'SENIOR';
+  return 'ADULT';
+}
+
+function setDogFace() {
+  if (!state.alive) {
+    els.dog.textContent = '💀';
+    els.dog.style.fontSize = '72px';
+    els.dog.style.filter = 'contrast(1.1) grayscale(1)';
+    updateMoodIndicator();
+    return;
+  }
+  if (state.sleeping) {
+    els.dog.textContent = '😴';
+    updateMoodIndicator();
+    return;
+  }
+
+  // Always show the full breed emoji at full size.
+  // Seniors get a subtle desaturation (15+ years).
+  els.dog.textContent = state.breed.e;
+  els.dog.style.fontSize = '72px';
+  els.dog.style.filter = state.age >= 15 ? 'contrast(1.0) grayscale(0.35)' : 'contrast(1.1)';
+  updateMoodIndicator();
+}
+
+function updateMoodIndicator() {
+  let indicator = document.getElementById('moodIndicator');
+  if (!indicator) {
+    indicator = document.createElement('div');
+    indicator.id = 'moodIndicator';
+    indicator.style.cssText = 'position:absolute;font-size:32px;z-index:3;pointer-events:none;transition:opacity 0.3s;filter:drop-shadow(1px 1px 0 #2d4a2b);';
+    els.stage.appendChild(indicator);
+  }
+  // Position it above-right of dog
+  indicator.style.top = '38%';
+  indicator.style.left = 'calc(50% + 30px)';
+
+  if (!state.alive || state.sleeping) {
+    indicator.style.opacity = '0';
+    return;
+  }
+  if (state.angel >= 85) {
+    indicator.textContent = '😇';
+    indicator.style.opacity = '1';
+  } else if (state.angel < 25) {
+    indicator.textContent = '😈';
+    indicator.style.opacity = '1';
+  } else {
+    indicator.style.opacity = '0';
+  }
+}
+
+function thought(msg, dur = 2000) {
+  const existing = els.stage.querySelector('.thought-bubble');
+  if (existing) existing.remove();
+  const b = document.createElement('div');
+  b.className = 'thought-bubble';
+  b.textContent = msg;
+  els.stage.appendChild(b);
+  setTimeout(() => b.remove(), dur);
+}
+
+function updateBars() {
+  els.hungerBar.style.width = state.hunger + '%';
+  els.walkBar.style.width = state.walk + '%';
+  els.funBar.style.width = state.fun + '%';
+  els.energyBar.style.width = state.energy + '%';
+  els.angelBar.style.width = state.angel + '%';
+
+  els.hungerBar.classList.toggle('low', state.hunger < 25);
+  els.walkBar.classList.toggle('low', state.walk < 25);
+  els.funBar.classList.toggle('low', state.fun < 25);
+  els.energyBar.classList.toggle('low', state.energy < 15);
+  els.angelBar.classList.toggle('high', state.angel >= 80);
+  els.angelBar.classList.toggle('low', state.angel < 25);
+}
+
+// ---------- EVENTS ----------
+function spawnEvent() {
+  if (state.currentEvent || !state.alive || state.sleeping) return;
+
+  const evt = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+  const el = document.createElement('div');
+  el.className = 'event';
+  el.innerHTML = `<div class="event-label">${evt.label}</div>${evt.emoji}`;
+
+  const side = Math.random() < 0.5 ? 'left' : 'right';
+  el.style[side] = (15 + Math.random() * 20) + '%';
+  el.style.bottom = (25 + Math.random() * 30) + '%';
+
+  el.onclick = () => handleEvent(evt, el, true);
+  els.stage.appendChild(el);
+
+  state.currentEvent = { evt, el, spawnTime: Date.now() };
+  setMood('excited');
+  log(`${evt.label} Tap it!`);
+  sfxAlert();
+
+  state.currentEvent.timeout = setTimeout(() => {
+    if (state.currentEvent && state.currentEvent.el === el) {
+      handleEvent(evt, el, false);
+    }
+  }, state.breed.reaction);
+}
+
+function handleEvent(evt, el, caught) {
+  const reactionMs = state.currentEvent ? (Date.now() - state.currentEvent.spawnTime) : 9999;
+  if (state.currentEvent) {
+    clearTimeout(state.currentEvent.timeout);
+    state.currentEvent = null;
+  }
+  el.remove();
+  setMood('');
+
+  if (caught) {
+    state.angel = clamp(state.angel + 4);
+    state.fun = clamp(state.fun + 3);
+    state.eventsHandled++;
+    state.currentStreak++;
+    persistentStats.totalCatches++;
+    saveStats();
+    log(evt.catch);
+    sfxCatch();
+
+    // Achievements
+    if (reactionMs < 1000) unlockAchievement('lightning');
+    if (state.currentStreak >= 5) unlockAchievement('streak_5');
+    if (state.currentStreak >= 10) unlockAchievement('streak_10');
+    if (persistentStats.totalCatches >= 100) unlockAchievement('catches_100');
+    if (evt.label === 'CHOCOLATE!!') unlockAchievement('hero');
+  } else {
+    state.angel = clamp(state.angel - evt.penalty);
+    state.eventsMissed++;
+    state.currentStreak = 0;
+    state.deathChance += 0.5;
+    log(`Too slow. ${state.name} ${evt.fail}.`);
+    flashScreen();
+    sfxMiss();
+    // Dangerous events have a chance of being fatal
+    if (evt.lethal && Math.random() < evt.lethal) {
+      setDogFace();
+      updateBars();
+      setTimeout(() => die(evt.death), 800);
+      return;
+    }
+  }
+  setDogFace();
+  updateBars();
+  checkEndCondition();
+}
+
+function flashScreen() {
+  els.screen.classList.add('flash');
+  setTimeout(() => els.screen.classList.remove('flash'), 300);
+}
+
+// ---------- PLAYER ACTIONS ----------
+function action(type) {
+  if (!state.running || !state.alive || state.view !== 'game') return;
+
+  // Cooldown check FIRST — if button is recharging, nothing happens at all.
+  if (isOnCooldown(type)) return;
+
+  // 💀 WAKING THE DOG = DANGEROUS
+  if (state.sleeping) {
+    state.wakeAttempts++;
+    if (state.wakeAttempts === 1) {
+      log(`${state.name} grumbles. DON'T.`);
+      thought('grrr...');
+      sfxWakeGrumble();
+    } else if (state.wakeAttempts === 2) {
+      log(`${state.name} is stirring. LAST WARNING.`);
+      thought('GRRRRR');
+      flashScreen();
+      sfxWakeGrumble();
+    } else {
+      // RAGE DEATH — you made your choice
+      log(`💢 YOU WOKE ${state.name.toUpperCase()}.`);
+      flashScreen();
+      sfxWakeDeath();
+      state.sleeping = false;
+      setMood('zoomies');
+      els.dog.textContent = '🐺';
+      setTimeout(() => die('being eaten alive (you woke them up)'), 900);
+    }
+    return;
+  }
+
+  if (state.currentEvent) { log("Too distracted to care."); return; }
+
+  switch (type) {
+    case 'feed':
+      state.hunger = clamp(state.hunger + 30);
+      state.feedCount++;
+      log(FEED_MSGS[Math.floor(Math.random() * FEED_MSGS.length)]);
+      thought('NOM NOM');
+      setMood('excited');
+      sfxFeed();
+      unlockAchievement('first_feed');
+      break;
+    case 'walk':
+      if (state.energy < 10) { log("Too tired to walk."); return; }
+      state.walk = clamp(state.walk + 35);
+      state.energy = clamp(state.energy - 10);
+      state.walkCount++;
+      log(WALK_MSGS[Math.floor(Math.random() * WALK_MSGS.length)]);
+      thought('WALKIES!');
+      setMood('walking');
+      sfxWalk();
+      unlockAchievement('first_walk');
+      if (state.walkCount >= 5) unlockAchievement('stay');
+      break;
+    case 'play':
+      if (state.energy < 15) { log("Out of zoomies."); return; }
+      state.fun = clamp(state.fun + 30);
+      state.energy = clamp(state.energy - 12);
+      state.playCount++;
+      log(PLAY_MSGS[Math.floor(Math.random() * PLAY_MSGS.length)]);
+      thought('HUT! HUT!');
+      setMood('zoomies');
+      sfxPlay();
+      unlockAchievement('first_play');
+      if (state.playCount >= 10) unlockAchievement('fetch');
+      break;
+    case 'pet':
+      state.fun = clamp(state.fun + 8);
+      state.angel = clamp(state.angel + 1);
+      state.petCount++;
+      log(PET_MSGS[Math.floor(Math.random() * PET_MSGS.length)]);
+      thought('♥ ♥ ♥');
+      setMood('happy');
+      sfxPet();
+      unlockAchievement('first_pet');
+      if (state.petCount >= 5) unlockAchievement('sit');
+      if (state.petCount >= 10) unlockAchievement('shake');
+      break;
+  }
+
+  // Action succeeded — start the cooldown.
+  startCooldown(type);
+
+  updateBars();
+  setDogFace();
+  setTimeout(() => { if (state.alive && !state.sleeping && !state.currentEvent) setMood(''); }, 1500);
+}
+
+// ---------- TICK ----------
+function tick() {
+  if (!state.running || !state.alive) return;
+  tickCount++;
+  state.age = Math.floor(tickCount / TICKS_PER_YEAR);
+  els.ageDisplay.textContent = state.age + (state.age === 1 ? ' YR' : ' YRS');
+
+  // Age milestones
+  if (state.age >= 1) unlockAchievement('age_1');
+  if (state.age >= 5) unlockAchievement('age_5');
+  if (state.age >= 15) unlockAchievement('age_15');
+
+  // Old age — the big one. Happens in both modes.
+  if (state.age >= MAX_AGE_YEARS) {
+    dieOfOldAge();
+    return;
+  }
+
+  if (state.sleeping) {
+    state.energy = clamp(state.energy + 3);
+    state.hunger = clamp(state.hunger - 0.3);
+    state.angel = clamp(state.angel - 0.15);
+    updateBars();
+    return;
+  }
+
+  const b = state.breed;
+  state.hunger = clamp(state.hunger - 1.3 * b.hunger);
+  state.walk   = clamp(state.walk   - 1.1 * b.walk);
+  state.fun    = clamp(state.fun    - 1.2 * b.fun);
+  state.energy = clamp(state.energy - 0.55 * b.energy);
+
+  // --- Angel balance ---
+  state.angel = clamp(state.angel - 0.25);
+
+  const allHealthy = state.hunger > 65 && state.walk > 65 && state.fun > 65 && state.energy > 30;
+  if (allHealthy) state.angel = clamp(state.angel + 0.35);
+
+  let lowCount = 0;
+  if (state.hunger < 30) lowCount++;
+  if (state.walk   < 30) lowCount++;
+  if (state.fun    < 30) lowCount++;
+  if (lowCount > 0) state.angel = clamp(state.angel - 0.5 * lowCount);
+
+  const needsAvg = (state.hunger + state.walk + state.fun) / 3;
+  if (needsAvg < 20) state.deathChance += 0.3;
+
+  if (tickCount % 8 === 0 && !state.currentEvent) {
+    thought(IDLE_MOODS[Math.floor(Math.random() * IDLE_MOODS.length)], 1800);
+  }
+
+  if (tickCount % 30 === 0) {
+    log(`🔔 ${state.name} requires their meal. (Legally.)`);
+  }
+
+  // Auto-save every 5 seconds in infinite mode
+  if (state.gameMode === 'infinite' && tickCount % 5 === 0) {
+    autoSave();
+  }
+
+  updateBars();
+  setDogFace();
+  checkEndCondition();
+}
+
+// ---------- CHAOS ----------
+function chaosRoll() {
+  if (!state.running || !state.alive || state.sleeping) return;
+
+  // Nap
+  if (state.energy < 25 && Math.random() < 0.15) {
+    startNap(8000 + Math.random() * 7000);
+    return;
+  }
+
+  // Death from neglect
+  if (state.deathChance > 8 && Math.random() < 0.08) {
+    die('severe neglect');
+    return;
+  }
+
+  // Rare mystery accident — very uncommon, older dogs only
+  if (Math.random() < 0.00008 && state.age >= 5) {
+    const causes = ['a sudden illness', 'a household accident', 'an unknown cause'];
+    die(causes[Math.floor(Math.random() * causes.length)]);
+    return;
+  }
+
+  // Zoomies (positive event)
+  if (Math.random() < 0.1 && state.energy > 40 && !state.currentEvent) {
+    setMood('zoomies');
+    log('💨 Unprompted zoomies. Incredible.');
+    state.fun = clamp(state.fun + 8);
+    state.angel = clamp(state.angel + 2);
+    setTimeout(() => { if (state.alive && !state.sleeping) setMood(''); }, 2000);
+    updateBars();
+    return;
+  }
+
+  // Event spawn — scaled by breed chaos. Events are the main way to earn angel.
+  if (!state.currentEvent && Math.random() < 0.38 * state.breed.chaos) {
+    spawnEvent();
+  }
+}
+
+function startNap(dur) {
+  state.sleeping = true;
+  setMood('sleeping');
+  setDogFace();
+  log(`💤 ${state.name} is asleep. Do not disturb.`);
+  sfxSleep();
+  if (state.currentEvent) {
+    clearTimeout(state.currentEvent.timeout);
+    state.currentEvent.el.remove();
+    state.currentEvent = null;
+  }
+  setTimeout(() => {
+    if (!state.alive) return;
+    state.sleeping = false;
+    state.wakeAttempts = 0;
+    setMood('');
+    setDogFace();
+    log(`🌞 ${state.name} is awake.`);
+  }, dur);
+}
+
+// ---------- END CONDITIONS ----------
+function checkEndCondition() {
+  if (!state.alive) return;
+  // Classic-only win/lose from the angel bar
+  if (state.gameMode === 'classic') {
+    if (state.angel >= 100) win();
+    else if (state.angel <= 0) lose(`${state.name} became uncontrollable. They moved out.`);
+  }
+  // Infinite mode: angel bar hitting 0 is just misery, not game over
+}
+
+function die(cause) {
+  state.alive = false;
+  stopTimers();
+  els.dog.textContent = '💀';
+  sfxDeath();
+
+  // Clear infinite save on death — dog's story is over
+  if (state.gameMode === 'infinite' && state.currentSaveSlot != null) {
+    deleteSave(state.currentSaveSlot);
+    state.currentSaveSlot = null;
+  }
+
+  // Map cause to ending ID (explicit matching, mystery as final fallback)
+  let endingId = 'mystery';
+  if (cause.includes('chocolate')) endingId = 'chocolate';
+  else if (cause.includes('bone')) endingId = 'bone';
+  else if (cause.includes('traffic') || cause.includes('escaping')) endingId = 'traffic';
+  else if (cause.includes('plant')) endingId = 'plant';
+  else if (cause.includes('trash') || cause.includes('garbage')) endingId = 'trash';
+  else if (cause.includes('neglect')) endingId = 'neglect';
+  else if (cause.includes('eaten alive') || cause.includes('woke them')) endingId = 'woke';
+  unlockEnding(endingId);
+
+  showEnd(false, `${state.name} died of ${cause}.`, '💀');
+}
+
+function dieOfOldAge() {
+  state.alive = false;
+  stopTimers();
+  els.dog.textContent = '😇';
+  sfxOldAge();
+  unlockEnding('old_age');
+  unlockAchievement('age_19');
+
+  // Clear infinite save on old age too
+  if (state.gameMode === 'infinite' && state.currentSaveSlot != null) {
+    deleteSave(state.currentSaveSlot);
+    state.currentSaveSlot = null;
+  }
+
+  const msg = state.gameMode === 'infinite'
+    ? `${state.name} lived a full ${MAX_AGE_YEARS} years. The best boy.`
+    : `${state.name} lived a full ${MAX_AGE_YEARS} years and passed peacefully.`;
+  showEnd(true, msg, '🌅', 'REST IN PEACE');
+}
+
+function win() {
+  stopTimers();
+  sfxWin();
+  unlockEnding('win_angel');
+  showEnd(true, `${state.name} is a perfect angel. You did it.`, '😇');
+}
+
+function lose(msg) {
+  stopTimers();
+  sfxLose();
+  unlockEnding('moved_out');
+  showEnd(false, msg, '😈');
+}
+
+function showEnd(won, msg, emoji, customTitle) {
+  const endView = document.getElementById('endView');
+  endView.classList.toggle('win', won);
+  endView.classList.toggle('lose', !won);
+  els.endDog.textContent = emoji;
+  els.endTitle.textContent = customTitle || (won ? 'GOOD DOG!' : 'GAME OVER');
+  const modeLabel = state.gameMode === 'infinite' ? ' · INFINITE' : '';
+  els.endStats.innerHTML = `
+    ${state.name} the ${state.breed.n}${modeLabel}<br>
+    lived ${state.age} ${state.age === 1 ? 'year' : 'years'}<br>
+    saves: ${state.eventsHandled} · fails: ${state.eventsMissed}
+  `;
+  els.endMsg.textContent = msg;
+  goTo('end');
+}
+
+// Init
+renderBreedList();
+loadEndings();
+loadAchievements();
+loadStats();
+</script>
+
+</body>
+</html>
